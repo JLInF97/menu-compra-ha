@@ -40,3 +40,23 @@ def test_source_archive_checks_required_paths_with_prefix(tmp_path):
     output = tmp_path / "fuentes.zip"
     build_archive(output, [ROOT / relative for relative in REQUIRED], prefix="menu-compra-ha/")
     assert validate_archive(output, "menu-compra-ha/") == len(REQUIRED)
+
+
+@pytest.mark.parametrize('folder', ['dist', 'dist/nested', 'releases', 'releases/nested'])
+def test_builder_refuses_historical_destinations_before_writing(tmp_path, folder):
+    from tools.build_release import check_output_dir
+    with pytest.raises(ValueError, match='históricos'):
+        check_output_dir(tmp_path / folder, root=tmp_path)
+    assert not (tmp_path / folder).exists()
+
+
+def test_installer_cannot_silently_bump_stable_app_version(tmp_path):
+    output = tmp_path / 'wrong-app.zip'
+    with zipfile.ZipFile(output, 'w') as archive:
+        for relative in REQUIRED:
+            contents = (ROOT / relative).read_bytes()
+            if relative == 'menu_compra/config.yaml':
+                contents = contents.replace(b'1.1.0', b'1.1.1')
+            archive.writestr(relative, contents)
+    with pytest.raises(ValueError, match='Versión de app incorrecta'):
+        validate_archive(output)

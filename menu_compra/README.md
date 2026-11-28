@@ -1,12 +1,21 @@
 # Menú y Compra
 
-En **1.1.0** la conexión con Home Assistant es automática bajo Supervisor: instala/inicia la app, copia el componente **1.1.0** a `/config/custom_components/menu_compra/` y **reinicia Core**. La entrada se crea sin escribir URL ni copiar claves. El componente requiere esa copia manual; la app no puede instalarlo sola. La interfaz y los datos no cambian, ni se publican puertos. [Guía de enlace automático](https://github.com/JLInF97/menu-compra-ha/blob/main/ENLACE_AUTOMATICO.md) y [Telegram](https://github.com/JLInF97/menu-compra-ha/blob/main/HA_TELEGRAM.md).
+**App 1.1.0 para Home Assistant OS.** Menú semanal, compra compartida y precios por supermercado, en castellano. Se abre por **Ingress**, sin publicar puertos ni crear otra cuenta.
 
-Una app nueva genera su clave y activa la conexión al arrancar bajo Supervisor. Una actualización conserva la clave y el estado anterior: si estaba desactivada, pulsa **Activar** en Datos y ajustes para usarla. `announced` solo confirma aceptación del anuncio por Supervisor, no que Core haya terminado de enlazar. Si Core no está disponible o falta el componente, hay reintentos sin bloquear la app ni cambiar la clave.
+## Instalar: app e integración son piezas distintas
 
-Con una sola app no hay campos de conexión; si hay varias debes elegir. Telegram sigue siendo opcional: configura la entidad de eventos, una lista explícita de chats permitidos y su automatización. El descubrimiento no autoriza chats ni grupos. El modo manual solo está en **Configuración manual avanzada**, para Docker/desarrollo/migraciones especiales.
+| Pieza | Versión | Instalación |
+| --- | --- | --- |
+| **App** | **1.1.0** | Tienda de aplicaciones, repositorio `https://github.com/JLInF97/menu-compra-ha`, o esta carpeta completa como app local. |
+| **Integración HA**, opcional para la interfaz web | **1.1.1** | **Ajustes → Marketplace → Añadir desde enlace**, misma URL, tipo **Integración**; después **reinicia Core**. Requiere Core 2026.11.1 o posterior. |
 
-Aplicación local para **Home Assistant OS**, en castellano, con menú semanal, lista de la compra e historial de precios. Se abre dentro de Home Assistant mediante **Ingress**, sin publicar puertos ni crear otra cuenta.
+En una instalación nueva, inicia primero la app y después instala la integración y reinicia Core. La app 1.1.0 enlaza automáticamente bajo Supervisor, **sin URL ni clave que rellenar**. Marketplace es el sucesor integrado de HACS: no instales el HACS antiguo en Core 2026.11. El repositorio se añade por URL, no se presenta como incluido ni aprobado en el catálogo global.
+
+Marketplace instala solo `custom_components/menu_compra`: **no descarga la app ni el blueprint Telegram**. Telegram es opcional y reutiliza tu bot HA existente; debes autorizar entidad/chats explícitamente e importar su blueprint aparte. No se crea otro bot ni se autorizan grupos automáticamente.
+
+**[Guía de instalación y actualización](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md)** · [Enlace automático](https://github.com/JLInF97/menu-compra-ha/blob/main/ENLACE_AUTOMATICO.md) · [Telegram y acciones](https://github.com/JLInF97/menu-compra-ha/blob/main/HA_TELEGRAM.md).
+
+## Funciones
 
 - Planifica comidas y cenas con varios platos independientes en cada franja.
 - Añade a la compra desde el enlace subrayado bajo el nombre del plato al crearlo o editarlo. No hay botones de compra permanentes en las tarjetas.
@@ -26,23 +35,27 @@ Aplicación local para **Home Assistant OS**, en castellano, con menú semanal, 
 
 Los datos se guardan en SQLite en `/data/menu_compra.sqlite3`. No hay productos ni precios de ejemplo: introduce tus datos reales. No utiliza servicios externos durante su funcionamiento normal; la instalación sí necesita descargar la imagen base y las dependencias.
 
-## Instalación local
+## Si usas este ZIP como app local
 
-1. Copia **esta carpeta `menu_compra` completa** a `/local_apps/menu_compra` desde Terminal & SSH o al recurso `local_apps` de Samba. En instalaciones anteriores, la ubicación habitual es `/addons/menu_compra` o el recurso `addons`; usa la carpeta local que exponga tu instalación, no ambas.
-2. En **Ajustes → Aplicaciones → Instalar aplicación**, abre el menú de la tienda y pulsa **Buscar actualizaciones**. En versiones antiguas se llama **Complementos → Tienda de complementos**.
-3. Busca **Menú y Compra** entre las aplicaciones locales y pulsa **Instalar**. Se compila en el propio equipo: espera a que termine.
-4. Pulsa **Iniciar**, revisa **Registro** y activa **Mostrar en la barra lateral**. Abre **Interfaz web** o la entrada **Menú y compra**.
+Usa **`menu-compra-ha-1.1.0-instalar.zip`** y copia **`menu_compra/` completa** a `/local_apps/menu_compra/` (Samba `local_apps`), o al antiguo `/addons/menu_compra/` (`addons`) si es el directorio que expone tu instalación. No la copies a `/config`, no copies solo `app/` y no dupliques ambas rutas. **`Dockerfile` y `config.yaml` deben estar juntos**; `run.sh` conserva finales LF.
 
-Puedes añadir `https://github.com/JLInF97/menu-compra-ha` a Repositorios de la tienda. Si ya usas la instalación local, no la sustituyas sin planificar una migración: los dos orígenes tienen identificadores, datos y claves separados; no se migra ni se cambia de app silenciosamente. Exporta/restaura y elige explícitamente la instalación que quieres enlazar. No copies únicamente los archivos de `app/`, ni coloques el proyecto en `/config` (solo el componente y el blueprint van allí).
+En **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Buscar/Comprobar actualizaciones**, refresca la tienda. Instala Menú y Compra, pulsa **Iniciar**, revisa **Registro**, activa **Mostrar en la barra lateral** y abre **Interfaz web**. En versiones anteriores la tienda se llama Complementos/Tienda de complementos. La construcción local necesita Internet para obtener la imagen base y dependencias.
 
-**Actualizar desde 1.0.0:** haz copia; sustituye primero el componente por 1.1.0 y reinicia Core; después actualiza la misma app a 1.1.0. Conserva su slug y `/data`; no desinstales ni recrees la entrada o la automatización. Se conservan clave, ID y opciones Telegram de la misma instalación, incluido el estado desactivado.
+Para el componente HA, la alternativa manual a Marketplace es **`menu-compra-ha-1.1.1-integracion.zip`**, no el ZIP de la app. [Rutas y pasos de ambos ZIP](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#alternativa-manual-con-zip).
 
-**Guía completa:** [instalación, uso, copias y resolución de problemas](DOCS.md). El ZIP de fuentes incluye también el arranque local en Windows y las pruebas. [Repositorio](https://github.com/JLInF97/menu-compra-ha) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](LICENSE).
+## Actualizaciones y datos existentes
 
-La versión **0.2.0** corrige el ZIP de 0.1.0, que omitía `Dockerfile`. Comprueba que `Dockerfile` y `config.yaml` estén juntos en esta carpeta. No necesitas reparar el Supervisor por ese defecto del ZIP anterior.
+- **Ya usas app 1.1.0:** no necesita actualización; instala/actualiza únicamente la integración 1.1.1 y reinicia Core.
+- **Desde 1.0.0:** haz copias; primero integración 1.1.1, después reinicio de Core y finalmente la misma app a 1.1.0. No desinstales, no cambies su slug ni borres `/data`, claves, entrada o automatización.
+- **Componente manual → Marketplace:** conserva la carpeta y el dominio `menu_compra`; adopta su gestión sin borrar primero el componente, `.storage`, la base ni la entrada existente.
+- **App local → app del repositorio:** son apps distintas, con identificadores y **dos `/data` separados**. No es una actualización: exporta/restaura y elige explícitamente qué app enlazar. No se trasladan datos ni credenciales automáticamente.
+
+Una app nueva activa el enlace al arrancar bajo Supervisor. Una actualización conserva clave y estado anterior: si estaba desactivado, pulsa **Activar** en Datos y ajustes solo si deseas usarlo. `announced` solo confirma anuncio aceptado por Supervisor; comprueba también la entrada en Dispositivos y servicios y una lectura. Con varias apps debes elegir, nunca se toma una arbitrariamente. Si falta Core/componente, hay reintentos sin bloquear la interfaz ni cambiar la clave. El modo manual solo está en **Configuración manual avanzada**, para Docker/desarrollo/casos especiales.
 
 ## Compatibilidad y límites
 
-Empaquetada para `amd64` y `aarch64`, con `python:3.12-slim`. Acceso web solo por Ingress; el descubrimiento usa Supervisor sin permisos ampliados `hassio_api`/`homeassistant_api`, red del anfitrión ni puertos publicados. `panel_admin: false` permite mostrar el panel a usuarios no administradores; todos comparten y pueden modificar los mismos datos, incluidas las restauraciones.
+Empaquetada para `amd64` y `aarch64`, con `python:3.12-slim`. Acceso web por Ingress; descubrimiento Supervisor sin permisos ampliados `hassio_api`/`homeassistant_api`, red del anfitrión ni puertos publicados. `panel_admin: false` permite mostrar el panel a usuarios no administradores; todos comparten y pueden modificar los mismos datos, incluidas las restauraciones.
 
-Documentación de **1.1.0**. La confirmación manual del usuario en un Home Assistant de test pertenece a **1.0.0**, sin prueba en hardware aarch64; no verifica el nuevo enlace automático. Las pruebas de CI/paquetes de 1.1.0 deberán tener evidencias propias y sigue pendiente la validación en Core/Supervisor real. Consulta [las comprobaciones y límites](DOCS.md#comprobaciones-y-límites).
+La versión 0.2.0 corrigió el ZIP 0.1.0 que omitía `Dockerfile`; no hace falta reparar Supervisor por ese defecto de empaquetado. La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica, no una CI nueva de 1.1.1 ni una validación en Core/Supervisor/Telegram real. La confirmación manual histórica de 1.0.0 no verifica el enlace automático ni hardware aarch64. [Comprobaciones y límites](DOCS.md#comprobaciones-y-límites).
+
+[Guía de uso y copias](DOCS.md) · [Repositorio](https://github.com/JLInF97/menu-compra-ha) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](LICENSE).

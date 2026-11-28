@@ -5,7 +5,7 @@ import re
 from urllib.parse import unquote, urlsplit
 import zipfile
 
-from tools.build_release import ROOT, build_archive, collect_files
+from tools.build_release import ROOT, INTEGRATION_DOCS, build_archive, collect_files, integration_files
 
 
 def missing_links(archive):
@@ -35,9 +35,8 @@ def test_installer_docs_have_no_missing_relative_files(tmp_path):
 
 def test_integration_docs_have_no_missing_relative_files(tmp_path):
     target = tmp_path / 'ha.zip'
-    files = [p for p in collect_files() if p.is_relative_to(ROOT/'custom_components')
-             or p.is_relative_to(ROOT/'blueprints') or p.name in {'HA_TELEGRAM.md','ENLACE_AUTOMATICO.md'} or p == ROOT/'LICENSE']
+    files = integration_files(collect_files())
     build_archive(target, files, kind='ha')
     with zipfile.ZipFile(target) as archive:
         assert missing_links(archive) == []
-        assert {'HA_TELEGRAM.md','ENLACE_AUTOMATICO.md','LICENSE'} <= set(archive.namelist())
+        assert INTEGRATION_DOCS <= set(archive.namelist())

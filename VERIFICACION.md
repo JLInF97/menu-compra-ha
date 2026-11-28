@@ -1,5 +1,19 @@
 # Verificación de Menú y Compra
 
+## Integración 1.1.1 · distribución por Marketplace
+
+La aplicación permanece en **1.1.0**. Esta entrega cambia la distribución de la integración, su marca local y las guías; no modifica el runtime de la app ni sus datos. El componente se obtiene como **repositorio personalizado**, no se anuncia como aprobado en el catálogo general. Marketplace lee el mismo formato `hacs.json` de HACS y requiere Core **2026.11.1 o posterior** para esta integración.
+
+La comprobación de entrega distingue tres niveles:
+
+- Validación oficial HACS del repositorio y de sus metadatos, publicada en el workflow de HACS/Marketplace.
+- Pruebas locales/CI, backend real, Chromium y archivos extraídos de los ZIP. Las fuentes y el componente distribuido deben coincidir. Las versiones app/componente se comprueban por separado.
+- Instalación y descarga desde el Marketplace del Home Assistant del usuario: **no ejecutadas por el agente**. Tampoco se considera validada una entrega Telegram real por capturar sus payloads en una fixture.
+
+Los resultados de cada commit y los informes descargables están en [GitHub Actions](https://github.com/JLInF97/menu-compra-ha/actions). Las notas de [Releases](https://github.com/JLInF97/menu-compra-ha/releases) identifican la ejecución y los artefactos de cada entrega; los recuentos históricos siguientes no se reutilizan como un resultado nuevo. El procedimiento reproducible está en [PRUEBAS.md](PRUEBAS.md).
+
+La aplicación se mantiene en su tienda, el componente se actualiza desde Marketplace y el blueprint opcional se importa por separado. No se necesitan URL ni clave para el enlace normal mediante Supervisor. Actualizar la gestión del componente no requiere borrar una entrada ni recrear una automatización. Consulta [INSTALACION.md](INSTALACION.md).
+
 ## Enlace automático1.1.0
 
 La app identifica su hostname mediante Supervisor y anuncia credenciales por su canal autenticado. El flujo normal no exige URL ni clave; se conserva un modo manual avanzado. Primero se actualiza el componente personalizado y se reinicia Core, después se actualiza la app sin borrar datos ni credenciales. Consulta ENLACE_AUTOMATICO.md.

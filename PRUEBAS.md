@@ -1,5 +1,11 @@
 # Desarrollo y pruebas reproducibles
 
+## Qué versión se está comprobando
+
+La **integración 1.1.1** añade distribución por HACS/Marketplace y documentación de instalación más clara. La **aplicación sigue en 1.1.0**: no hay cambios en su interfaz, protocolo, base de datos ni claves. Sus versiones se verifican por separado; no se exige actualizar la app para cambiar cómo se descarga el componente.
+
+El manifiesto raíz `hacs.json` indica el mínimo **Home Assistant 2026.11.1**. Marketplace descarga el contenido de `custom_components/menu_compra/` desde la versión publicada de GitHub; **no instala la app ni el blueprint de Telegram**. El ZIP de integración mantiene esos extras como alternativa manual. Consulta [INSTALACION.md](INSTALACION.md).
+
 Requisitos: Python3.12 o3.14, Node>=22 y npm. Para la comprobación más cercana al adaptador Core2026.11.1 usa Python3.14. No se necesita Home Assistant instalado para las pruebas locales: los adaptadores de HA/entrega Telegram usan fixtures declaradas y el backend FastAPI/SQLite se ejecuta de verdad.
 
 ## Preparar entorno
@@ -42,7 +48,7 @@ Activa MENU_COMPRA_VERIFY_UI=1 para repetir los escenarios de navegador sobre la
 
     MENU_COMPRA_VERIFY_UI=1 python tools/verify_release.py --dist-dir build/ci-dist --evidence-dir build/ci-release-evidence
 
-Los paquetes nuevos no sustituyen los de dist/. Las fuentes incluyen los locks, herramientas y workflow, pero no node_modules, datos ni evidencias locales históricas. Los informes de la verificación extraída permanecen en build/ci-release-evidence incluso al eliminar los temporales.
+Los paquetes nuevos no sustituyen los de dist/. Para esta entrega se generan `menu-compra-ha-1.1.1.zip` (fuentes), `menu-compra-ha-1.1.1-integracion.zip` (instalación manual del componente, blueprint y guías) y `menu-compra-ha-1.1.0-instalar.zip` (app). La comprobación de CI del instalador no implica volver a publicar ni reemplazar el instalador histórico de la app. Las fuentes incluyen `hacs.json`, marca de la integración, locks, herramientas y workflows, pero no node_modules, datos ni evidencias locales históricas. Los informes de la verificación extraída permanecen en build/ci-release-evidence incluso al eliminar los temporales.
 
 ## GitHub Actions
 
@@ -53,6 +59,16 @@ Para ejecutarlo remotamente hay que subir el proyecto a un repositorio GitHub co
 ## Enlace automático1.1.0
 
 Supervisor se simula mediante una fixture explícita en el escenario de navegador automático. El runner usa --supervisor-fixture y una fábrica solo de tests, fuera de la imagen de producción. Las pruebas de transporte y de flujo Core mantienen esa distinción. No instalan componentes en el HA del usuario ni necesitan sus credenciales.
+
+## HACS / Marketplace
+
+    python tools/check_hacs.py
+
+Esta comprobación local usa solo la biblioteca estándar: verifica `hacs.json`, el manifiesto, la marca y el alcance del componente. No equivale al validador oficial ni descarga nada en Home Assistant. La suite incluye pruebas de estructura, versiones independientes, privacidad y enlaces/anclas de las guías.
+
+El workflow `.github/workflows/hacs.yml` ejecuta además **hacs/action oficial**, categoría `integration`, sin omitir controles como `brands`. El SHA corresponde al tag oficial 22.5.0; la imagen interna oficial `ghcr.io/hacs/action:main` sigue siendo dinámica, tal como indica el workflow. GitHub debe tener acceso al commit/PR para validar su contenido. La descripción, topics, licencia y sistema de issues también forman parte de los controles remotos.
+
+Para ofrecer una versión estable seleccionable, hay que publicar una **GitHub Release** cuyo tag contenga `hacs.json` y la integración completa; crear solo un tag no basta. Con `zip_release: false`, Marketplace obtiene el componente desde ese ref, **no desde nuestros ZIP manuales**. La inclusión en el catálogo global es un proceso distinto y no se presupone al añadir un repositorio personalizado.
 
 ## Estado de la prueba manual
 

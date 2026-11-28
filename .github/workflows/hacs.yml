@@ -1,0 +1,32 @@
+name: HACS y Marketplace
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Integración personalizada · HACS oficial
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Comprobar metadatos y alcance local (no instala la app ni el blueprint)
+        run: python3 tools/check_hacs.py
+      # SHA del tag oficial 22.5.0. Su action.yml usa la imagen oficial
+      # ghcr.io/hacs/action:main; ese código interno no queda fijado por este SHA.
+      # La acción consulta GitHub: requiere que el commit/PR ya sea público.
+      - name: Validar con HACS sin omitir brands ni ningún otro control
+        uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: integration
+          comment: 'false'
+          github_token: ${{ secrets.GITHUB_TOKEN }}

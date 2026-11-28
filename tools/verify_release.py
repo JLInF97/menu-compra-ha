@@ -9,9 +9,24 @@ import sys
 import tempfile
 import zipfile
 
-VERSION = "1.1.0"
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, validate_archive,  # noqa: E402
+                                 validate_ha_archive, validate_source_archive)
+
+INTEGRATION_TESTS = ["tests/test_ha_client.py", "tests/test_ha_telegram.py",
+                     "tests/test_integration_release.py::test_pure_component_modules_are_loaded_from_requested_extraction",
+                     "tests/test_integration_release.py::test_requested_component_runs_against_real_app_110"]
+
+
+def verify_extracted_integration(component, source, evidence):
+    """Proceso nuevo: módulos puros importados del ZIP manual contra backend real."""
+    component, source = Path(component).resolve(), Path(source).resolve()
+    env = dict(os.environ, MENU_COMPRA_TEST_COMPONENT_DIR=str(component), PYTHONDONTWRITEBYTECODE="1")
+    subprocess.run([sys.executable, "-m", "pytest", "-q", *INTEGRATION_TESTS,
+                    "--junitxml", str(Path(evidence).resolve())], cwd=source, env=env, check=True)
+
+
 SMOKE = r'''
 import json
 from pathlib import Path
@@ -103,9 +118,12 @@ def main():
     parser.add_argument('--evidence-dir', type=Path, default=ROOT / 'build' / 'release-evidence')
     args = parser.parse_args()
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
-    installer = args.dist_dir / f"menu-compra-ha-{VERSION}-instalar.zip"
-    sources = args.dist_dir / f"menu-compra-ha-{VERSION}.zip"
-    integration = args.dist_dir / f"menu-compra-ha-{VERSION}-integracion.zip"
+    installer = args.dist_dir / f"menu-compra-ha-{APP_VERSION}-instalar.zip"
+    sources = args.dist_dir / f"menu-compra-ha-{INTEGRATION_VERSION}.zip"
+    integration = args.dist_dir / f"menu-compra-ha-{INTEGRATION_VERSION}-integracion.zip"
+    validate_archive(installer)
+    validate_source_archive(sources)
+    validate_ha_archive(integration)
     with tempfile.TemporaryDirectory(prefix="menu-compra-release-", dir=os.environ.get("TMPDIR")) as directory:
         scratch = Path(directory)
         for archive_path, target, prefix in ((installer, scratch / "installer", ""), (sources, scratch / "sources", "menu-compra-ha/")):
@@ -116,18 +134,26 @@ def main():
                 assert not any(name.endswith((".sqlite3", ".db", ".pyc")) for name in archive.namelist())
                 archive.extractall(target)
             print(json.dumps({"zip": str(archive_path), "dockerfile": "present", "crc": "ok", "sha256": sha256(archive_path.read_bytes()).hexdigest()}, ensure_ascii=False), flush=True)
-        from tools.build_release import validate_ha_archive
-        validate_ha_archive(integration)
         with zipfile.ZipFile(integration) as archive:
             archive.extractall(scratch / 'ha')
             for name in archive.namelist():
-                if name.startswith('custom_components/') or name.startswith('blueprints/'):
-                    assert (scratch / 'sources' / 'menu-compra-ha' / name).read_bytes() == (scratch / 'ha' / name).read_bytes()
-        print(json.dumps({'zip': str(integration), 'crc': 'ok', 'manifest': '1.1.0', 'matches_source': True,
+                assert (scratch / 'sources' / 'menu-compra-ha' / name).read_bytes() == (scratch / 'ha' / name).read_bytes()
+        source_root = scratch / 'sources' / 'menu-compra-ha'
+        component = scratch / 'ha' / 'custom_components' / 'menu_compra'
+        # Compara conjuntos también: no permitir módulos omitidos del paquete manual.
+        source_component = source_root / 'custom_components/menu_compra'
+        assert {p.relative_to(source_component) for p in source_component.rglob('*') if p.is_file()} == {
+            p.relative_to(component) for p in component.rglob('*') if p.is_file()}
+        manifest = json.loads((component / 'manifest.json').read_text(encoding='utf-8'))
+        assert manifest['version'] == INTEGRATION_VERSION
+        print(json.dumps({'zip': str(integration), 'crc': 'ok', 'manifest': manifest['version'], 'app_version': APP_VERSION, 'matches_source': True,
                           'sha256': sha256(integration.read_bytes()).hexdigest()}), flush=True)
         subprocess.run([sys.executable, "-c", SMOKE, str(scratch / "installer" / "menu_compra"), str(scratch / "probe-data")], check=True)
+        source_env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        source_env.pop('MENU_COMPRA_TEST_COMPONENT_DIR', None)
         subprocess.run([sys.executable, "-m", "pytest", "-q", '--junitxml', str((args.evidence_dir / 'pytest-extracted.xml').resolve())],
-                       cwd=scratch / "sources" / "menu-compra-ha", check=True)
+                       cwd=scratch / "sources" / "menu-compra-ha", env=source_env, check=True)
+        verify_extracted_integration(component, source_root, args.evidence_dir / 'pytest-integration-extracted.xml')
         if os.environ.get("MENU_COMPRA_VERIFY_UI") == "1":
             subprocess.run([sys.executable, str(ROOT / "tools" / "verify_ui_v5_1.py"),
                             "--app-dir", str(scratch / "installer" / "menu_compra"),

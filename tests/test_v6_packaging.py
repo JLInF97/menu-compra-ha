@@ -54,3 +54,13 @@ def test_ha_archive_accepts_correct_required_fixture(tmp_path):
 
 def test_expected_ha_paths_are_config_relative():
     assert all(not Path(name).is_absolute() and '..' not in Path(name).parts for name in HA_REQUIRED)
+
+
+@pytest.mark.parametrize('private', ['../secret.py', '/tmp/secret.py', 'C:/secret.py',
+                                    '..\\secret.py', '.venv/lib.py', '__pycache__/cached.py', 'data.db'])
+def test_ha_archive_rejects_unsafe_or_private_paths(tmp_path, private):
+    path = fixture_archive(tmp_path)
+    with zipfile.ZipFile(path, 'a') as archive:
+        archive.writestr(private, 'private fixture')
+    with pytest.raises(ValueError, match='privados'):
+        validate_ha_archive(path)

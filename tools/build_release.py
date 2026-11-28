@@ -8,7 +8,13 @@ from io import BytesIO
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.1.0"
+APP_VERSION = "1.1.0"
+INTEGRATION_VERSION = json.loads((ROOT / "custom_components/menu_compra/manifest.json").read_text(encoding="utf-8"))["version"]
+# Compatibilidad: VERSION siempre identifica la integración, nunca la app.
+VERSION = INTEGRATION_VERSION
+INTEGRATION_DOCS = {"INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "LICENSE"}
+SOURCE_REQUIRED = ["hacs.json", "INSTALACION.md", ".github/workflows/hacs.yml",
+                   "custom_components/menu_compra/brand/icon.png", "custom_components/menu_compra/brand/logo.png"]
 REQUIRED = [
     "menu_compra/config.yaml", "menu_compra/Dockerfile", "menu_compra/run.sh", "menu_compra/LICENSE",
     "menu_compra/requirements.txt", "menu_compra/app/__init__.py", "menu_compra/app/main.py", "menu_compra/app/db.py",
@@ -26,8 +32,11 @@ PRIVATE_NAMES = {"ha_bridge.json", "ha_discovery.json", "secrets.yaml", "options
 HA_REQUIRED = ["custom_components/menu_compra/__init__.py", "custom_components/menu_compra/config_flow.py",
                "custom_components/menu_compra/manifest.json", "custom_components/menu_compra/services.yaml", "custom_components/menu_compra/LICENSE",
                "custom_components/menu_compra/discovery.py",
+               "custom_components/menu_compra/api.py", "custom_components/menu_compra/actions.py",
+               "custom_components/menu_compra/settings.py", "custom_components/menu_compra/telegram.py",
+               "custom_components/menu_compra/services.py",
                "custom_components/menu_compra/strings.json", "custom_components/menu_compra/translations/es.json",
-               "blueprints/automation/menu_compra/telegram.yaml", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "LICENSE"]
+               "blueprints/automation/menu_compra/telegram.yaml", "INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "LICENSE"]
 
 
 def collect_files(root=ROOT):
@@ -43,7 +52,35 @@ def collect_files(root=ROOT):
         path = root / filename
         if path.exists():
             files.append(path)
+    for filename in ("INSTALACION.md", "hacs.json"):
+        path = root / filename
+        if path.is_file() and not path.is_symlink():
+            files.append(path)
     return sorted(set(files), key=lambda path: path.relative_to(root).as_posix())
+
+
+def integration_files(files, root=ROOT):
+    """ZIP manual relativo a /config; HACS usa el tag, no este ZIP."""
+    return [path for path in files if path.is_relative_to(root / "custom_components/menu_compra")
+            or path.is_relative_to(root / "blueprints/automation/menu_compra")
+            or path in {root / name for name in INTEGRATION_DOCS}]
+
+
+def check_output_dir(output, root=ROOT):
+    """No sustituir los paquetes históricos, tampoco mediante enlaces."""
+    output = output.resolve()
+    for folder in (root / "dist", root / "releases"):
+        if output == folder.resolve() or output.is_relative_to(folder.resolve()):
+            raise ValueError("No se escriben paquetes históricos en dist/ ni releases/; usa build/.")
+    return output
+
+
+def invalid_member(name):
+    normalized = name.replace("\\", "/")
+    parts = normalized.split("/")
+    return (normalized.startswith("/") or ":" in normalized or ".." in parts or ".venv" in parts
+            or "__pycache__" in parts or parts[-1] in PRIVATE_NAMES
+            or normalized.endswith((".sqlite3", ".db", ".pyc")))
 
 
 def validate_archive(path, prefix=""):
@@ -56,8 +93,12 @@ def validate_archive(path, prefix=""):
         missing = sorted(prefix + name for name in REQUIRED if prefix + name not in names)
         if missing:
             raise ValueError("Faltan archivos DENTRO del ZIP: " + ", ".join(missing))
-        if any(name.endswith((".sqlite3", ".db", ".pyc")) or Path(name).name in PRIVATE_NAMES or "/.venv/" in name or ".." in Path(name).parts for name in names):
+        if any(invalid_member(name) for name in names):
             raise ValueError("El ZIP contiene datos privados o rutas no admitidas")
+        import yaml
+        config = yaml.safe_load(archive.read(prefix + "menu_compra/config.yaml"))
+        if config.get("version") != APP_VERSION:
+            raise ValueError("Versión de app incorrecta DENTRO del ZIP; debe conservar " + APP_VERSION)
         shell = archive.read(prefix + "menu_compra/run.sh")
         if b"\r" in shell or not shell.startswith(b"#!/bin/sh\n"):
             raise ValueError("run.sh debe conservar shebang y finales LF")
@@ -87,7 +128,7 @@ def validate_ha_archive(path, prefix="", expected_version=None):
         missing = [prefix + name for name in HA_REQUIRED if prefix + name not in names]
         if missing:
             raise ValueError("Faltan archivos DENTRO del ZIP HA: " + ", ".join(missing))
-        if len(names) != len(set(names)) or any(".." in Path(name).parts or Path(name).name in PRIVATE_NAMES or name.endswith((".pyc", ".db", ".sqlite3")) for name in names):
+        if len(names) != len(set(names)) or any(invalid_member(name) for name in names):
             raise ValueError("ZIP HA con datos privados o rutas inválidas")
         manifest = json.loads(archive.read(prefix + "custom_components/menu_compra/manifest.json"))
         if manifest.get("domain") != "menu_compra" or manifest.get("version") != (expected_version or VERSION) or manifest.get("config_flow") is not True:
@@ -95,7 +136,27 @@ def validate_ha_archive(path, prefix="", expected_version=None):
         return len(names)
 
 
+def validate_source_archive(path, prefix="menu-compra-ha/"):
+    count = validate_archive(path, prefix)
+    validate_ha_archive(path, prefix)
+    with zipfile.ZipFile(path) as archive:
+        missing = [name for name in SOURCE_REQUIRED if prefix + name not in archive.namelist()]
+        if missing:
+            raise ValueError("Faltan archivos DENTRO del ZIP fuente: " + ", ".join(missing))
+        if json.loads(archive.read(prefix + "hacs.json")).get("zip_release") is not False:
+            raise ValueError("HACS debe consumir el tag de GitHub: zip_release: false")
+        from PIL import Image
+        for name in SOURCE_REQUIRED:
+            if name.endswith(".png"):
+                with Image.open(BytesIO(archive.read(prefix + name))) as image:
+                    if image.format != "PNG":
+                        raise ValueError("Brand debe ser PNG: " + name)
+                    image.verify()
+    return count
+
+
 def build_archive(output, files, root=ROOT, prefix="", kind="app"):
+    check_output_dir(output.parent, root)
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
@@ -105,7 +166,8 @@ def build_archive(output, files, root=ROOT, prefix="", kind="app"):
             info.create_system = 3
             info.external_attr = (0o100755 if path.name == "run.sh" else 0o100644) << 16
             archive.writestr(info, path.read_bytes())
-    count = (validate_ha_archive if kind == "ha" else validate_archive)(output, prefix)
+    validator = {"ha": validate_ha_archive, "app": validate_archive, "source": validate_source_archive}[kind]
+    count = validator(output, prefix)
     return {"archive": str(output), "files": count, "bytes": output.stat().st_size,
             "sha256": sha256(output.read_bytes()).hexdigest(), "crc": "ok", "dockerfile_in_zip": kind != "ha", "contains_user_data": False}
 
@@ -115,22 +177,20 @@ def main():
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'build' / 'dist',
                         help='Destino nuevo de paquetes; por defecto build/dist, no releases previas de dist/.')
     args = parser.parse_args()
-    manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
-    if manifest.get('version') != VERSION:
-        raise SystemExit('Versiones de app/integración distintas: utiliza tools/build_telegram_update.py; no se sobrescriben ZIP anteriores.')
-    for relative in REQUIRED:
+    args.output_dir = check_output_dir(args.output_dir)
+    for relative in REQUIRED + HA_REQUIRED + SOURCE_REQUIRED:
         if not (ROOT / relative).is_file():
             raise SystemExit("Falta un archivo fuente obligatorio: " + relative)
     files = collect_files()
     for path in files:
         if path.suffix == ".py":
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    source = build_archive(args.output_dir / f"menu-compra-ha-{VERSION}.zip", files, prefix="menu-compra-ha/")
+    source = build_archive(args.output_dir / f"menu-compra-ha-{INTEGRATION_VERSION}.zip", files, prefix="menu-compra-ha/", kind="source")
     addon_files = [path for path in files if path.is_relative_to(ROOT / "menu_compra")]
-    installer = build_archive(args.output_dir / f"menu-compra-ha-{VERSION}-instalar.zip", addon_files)
-    ha_files = [path for path in files if path.is_relative_to(ROOT / "custom_components") or path.is_relative_to(ROOT / "blueprints") or path.name in {"HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md"} or path == ROOT / "LICENSE"]
-    ha = build_archive(args.output_dir / f"menu-compra-ha-{VERSION}-integracion.zip", ha_files, kind="ha")
-    print(json.dumps({"version": VERSION, "artifacts": [installer, ha, source]}, ensure_ascii=False, indent=2))
+    installer = build_archive(args.output_dir / f"menu-compra-ha-{APP_VERSION}-instalar.zip", addon_files)
+    ha = build_archive(args.output_dir / f"menu-compra-ha-{INTEGRATION_VERSION}-integracion.zip", integration_files(files), kind="ha")
+    print(json.dumps({"version": VERSION, "app_version": APP_VERSION, "integration_version": INTEGRATION_VERSION,
+                      "requires_app_update": False, "artifacts": [installer, ha, source]}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
