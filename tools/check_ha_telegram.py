@@ -1,4 +1,4 @@
-"""Probe de wiring en Core2026.11.1 REAL; bot/salud/salida son fixtures explícitas.
+"""Probe Core2026.11.1 REAL; bot/salud/salida/resolver son fixtures explícitas.
 
 Ejecutar en la imagen oficial fijada en CI, sin red exterior ni credenciales.
 No arranca Telegram Bot ni simula una entrega Telegram en Internet. La suite
@@ -21,13 +21,14 @@ from types import MappingProxyType
 async def run(component_dir: Path) -> dict:
     # Imports reales: no sys.modules['homeassistant'] ni adaptadores de helpers.
     from aiohttp import web
+    from aiohttp.resolver import ThreadedResolver
     from homeassistant import loader
     from homeassistant.bootstrap import async_load_base_functionality
     from homeassistant.components.network import async_get_network
     from homeassistant.config_entries import ConfigEntries, ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
-    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.helpers.aiohttp_client import DATA_RESOLVER, async_get_clientsession
 
     assert importlib.metadata.version('homeassistant') == '2026.11.1'
     spec = importlib.util.spec_from_file_location('_menu_compra_real_core_probe', component_dir / '__init__.py',
@@ -56,6 +57,7 @@ async def run(component_dir: Path) -> dict:
         hass = HomeAssistant(directory)
         hass.config_entries = ConfigEntries(hass, {})
         session = None
+        resolver_fixture = ThreadedResolver()
         try:
             # Mismo bootstrap base que Core: prepara también device/area/etc.
             # EntityRegistry depende del registro de dispositivos desde 2026.11.
@@ -65,6 +67,10 @@ async def run(component_dir: Path) -> dict:
             # El resolver aiohttp real requiere el singleton de red de Core.
             # Solo detecta adaptadores locales; Docker sigue con --network none.
             await async_get_network(hass)
+            # Fixture explícita de la frontera DNS. La URL usa 127.0.0.1:
+            # no se resuelve ningún nombre ni se arranca mDNS en --network none.
+            # Conservamos el helper/sesión/conector de HA reales, sin monkeypatch.
+            hass.data[DATA_RESOLVER] = resolver_fixture
             session = async_get_clientsession(hass)
             registry = er.async_get(hass)
             def make_entry(domain, data, unique_id):
@@ -177,10 +183,12 @@ async def run(component_dir: Path) -> dict:
                     await session.close()
                 await hass.async_stop(force=True)
             finally:
+                await resolver_fixture.close()
                 await runner.cleanup()
     return {'success': True, 'core_version': '2026.11.1', 'real_core_helpers_and_registries': True,
             'real_telegram_delivery': False, 'real_user_home_assistant': False,
             'bot_config_entry_fixture': True, 'http_health_fixture': True,
+            'loopback_dns_resolver_fixture': True,
             'outgoing_service_sink_fixture': True, 'checks': checks, 'check_count': len(checks)}
 
 

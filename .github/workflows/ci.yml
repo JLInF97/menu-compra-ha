@@ -82,7 +82,7 @@ jobs:
           persist-credentials: false
       - name: Probar helpers, estados y acciones reales de Core sin automatización
         # Índice oficial 2026.11.1 comprobado en ghcr.io; no se usa :latest.
-        # El bot, la salud HTTP y el envío son fixtures: no hay Telegram real.
+        # Bot, salud HTTP, envío y resolver son fixtures: no hay Telegram real.
         run: |
           mkdir -p build/ha-core-evidence
           set -o pipefail

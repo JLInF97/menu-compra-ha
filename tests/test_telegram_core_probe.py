@@ -36,6 +36,8 @@ def test_core_probe_bootstraps_real_registry_dependencies_before_access():
     assert source.index('await async_load_base_functionality(hass)') < source.index('registry = er.async_get(hass)')
     assert 'await er.async_load(hass)' not in source
     assert source.index('await async_get_network(hass)') < source.index('session = async_get_clientsession(hass)')
+    assert 'hass.data[DATA_RESOLVER] = resolver_fixture' in source
+    assert "'loopback_dns_resolver_fixture': True" in source
 
 
 def test_core_probe_workflow_is_pinned_isolated_and_retains_its_own_evidence():
