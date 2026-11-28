@@ -177,14 +177,14 @@ async def run(component_dir: Path) -> dict:
             assert await component.async_unload_entry(hass, entry)
             await entry._async_process_on_unload(hass)
         finally:
-            # Esta sesión pertenece exclusivamente a la instancia efímera de prueba.
+            # La sesión compartida la cierra Core mediante su evento CLOSE.
+            # Llamar a session.close() viola su guard de propiedad en 2026.11.1.
             try:
-                if session is not None:
-                    await session.close()
                 await hass.async_stop(force=True)
             finally:
                 await resolver_fixture.close()
                 await runner.cleanup()
+        assert session is None or session.closed
     return {'success': True, 'core_version': '2026.11.1', 'real_core_helpers_and_registries': True,
             'real_telegram_delivery': False, 'real_user_home_assistant': False,
             'bot_config_entry_fixture': True, 'http_health_fixture': True,
