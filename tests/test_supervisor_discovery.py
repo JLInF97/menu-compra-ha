@@ -239,7 +239,12 @@ def test_disable_after_lost_response_recovers_uuid_and_deletes(tmp_path):
             journal = json.loads((tmp_path / "ha_discovery.json").read_text())
             assert journal["uuid"] == ""
             client.post("/api/ha/config", json={"enabled": False}).raise_for_status()
-            eventually(lambda: not fixture.announcements)
+            # The fixture removes its announcement before the DELETE response
+            # reaches the worker. Wait for local journal cleanup as well: seeing
+            # the remote deletion alone does not mean reconciliation finished.
+            eventually(lambda: not fixture.announcements
+                       and not (tmp_path / "ha_discovery.json").exists()
+                       and status_is(client, "disabled"))
             assert not (tmp_path / "ha_discovery.json").exists()
             assert status_is(client, "disabled")
 

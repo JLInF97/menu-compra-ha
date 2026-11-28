@@ -127,7 +127,7 @@ Consulta los archivos disponibles en [Releases](https://github.com/JLInF97/menu-
 
 | Paquete | Uso |
 | --- | --- |
-| **`menu-compra-ha-1.1.0-instalar.zip`** | Instalador de la **app**, con `menu_compra/` directamente en la raíz. |
+| **[`menu-compra-ha-1.1.0-instalar.zip`](https://github.com/JLInF97/menu-compra-ha/releases/download/v1.1.0/menu-compra-ha-1.1.0-instalar.zip)** | Instalador de la **app**, con `menu_compra/` directamente en la raíz. Se conserva en la release 1.1.0; no hay que buscar una app 1.1.1. |
 | **`menu-compra-ha-1.1.1-integracion.zip`** | Alternativa a Marketplace: componente HA, blueprint y guías de instalación/enlace/Telegram. |
 | **`menu-compra-ha-1.1.1.zip`** | Fuentes completas, pruebas y herramientas. La app incluida sigue siendo **1.1.0**. No se copia todo el ZIP a HA. |
 
@@ -223,7 +223,7 @@ Para pruebas básicas: `python -m pip install --require-hashes -r requirements-c
 
 ## Evidencias y referencias oficiales
 
-La [CI histórica de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) no es una CI nueva de 1.1.1. Los resultados de la integración 1.1.1 deberán identificarse en sus propios informes. Las fixtures, pruebas locales y Docker arm64/QEMU no certifican una instalación real Core/Supervisor/Telegram ni hardware aarch64. La confirmación manual histórica de 1.0.0 no valida estos cambios. Consulta [VERIFICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/VERIFICACION.md); las entregas 1.0.0 no cambian.
+La [CI histórica de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) no es una CI nueva de 1.1.1. Consulta los resultados propios de cada commit en [Actions](https://github.com/JLInF97/menu-compra-ha/actions) y las notas de cada release. Las fixtures, pruebas locales y Docker arm64/QEMU no certifican una instalación real Core/Supervisor/Telegram ni hardware aarch64. La confirmación manual histórica de 1.0.0 no valida estos cambios. Consulta [VERIFICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/VERIFICACION.md); las entregas 1.0.0 no cambian.
 
 Los pasos se contrastan con estas referencias oficiales, no con una prueba de instalación real realizada por esta guía:
 
