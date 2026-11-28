@@ -29,6 +29,13 @@ def test_real_core_probe_uses_real_core_modules_not_global_stubs_or_ast_wrappers
                     assert not ast.literal_eval(target.slice).startswith('homeassistant') if isinstance(target.slice, ast.Constant) else True
 
 
+def test_core_probe_bootstraps_real_registry_dependencies_before_access():
+    source = (ROOT / 'tools/check_ha_telegram.py').read_text(encoding='utf-8')
+    assert source.index('await loader.async_get_custom_components(hass)') < source.index('await async_load_base_functionality(hass)')
+    assert source.index('await async_load_base_functionality(hass)') < source.index('registry = er.async_get(hass)')
+    assert 'await er.async_load(hass)' not in source
+
+
 def test_core_probe_workflow_is_pinned_isolated_and_retains_its_own_evidence():
     workflow = yaml.load((ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
     assert workflow['permissions'] == {'contents': 'read'}

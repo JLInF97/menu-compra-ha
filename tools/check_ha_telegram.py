@@ -21,6 +21,8 @@ from types import MappingProxyType
 async def run(component_dir: Path) -> dict:
     # Imports reales: no sys.modules['homeassistant'] ni adaptadores de helpers.
     from aiohttp import web
+    from homeassistant import loader
+    from homeassistant.bootstrap import async_load_base_functionality
     from homeassistant.config_entries import ConfigEntries, ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
@@ -52,10 +54,12 @@ async def run(component_dir: Path) -> dict:
     with tempfile.TemporaryDirectory(prefix='mc-real-core-probe-') as directory:
         hass = HomeAssistant(directory)
         hass.config_entries = ConfigEntries(hass, {})
-        await hass.config_entries.async_initialize()
-        await er.async_load(hass)
-        registry = er.async_get(hass)
         try:
+            # Mismo bootstrap base que Core: prepara también device/area/etc.
+            # EntityRegistry depende del registro de dispositivos desde 2026.11.
+            await loader.async_get_custom_components(hass)
+            assert await async_load_base_functionality(hass)
+            registry = er.async_get(hass)
             def make_entry(domain, data, unique_id):
                 return ConfigEntry(version=1, minor_version=1, domain=domain,
                                    title='Explicit CI probe fixture', data=data, options={},
