@@ -15,6 +15,7 @@ from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, validate_arch
                                  validate_ha_archive, validate_source_archive)
 
 INTEGRATION_TESTS = ["tests/test_ha_client.py", "tests/test_ha_telegram.py",
+                     "tests/test_telegram_native.py", "tests/test_telegram_listener_unit.py",
                      "tests/test_integration_release.py::test_pure_component_modules_are_loaded_from_requested_extraction",
                      "tests/test_integration_release.py::test_requested_component_runs_against_real_app_110"]
 

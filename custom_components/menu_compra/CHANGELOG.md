@@ -1,6 +1,17 @@
 # Cambios de la integración Menú y Compra
 
-## 1.1.1 · HACS / Marketplace
+## 1.2.0 · Telegram nativo
+
+- Escucha de la entidad de eventos de Telegram Bot desde la propia integración, sin ZIP, blueprint ni automatización en el flujo normal.
+- Activación al guardar la entidad existente y los chats permitidos en **Configurar → Telegram**; campos vacíos desactivan la escucha. No hay otro bot/receptor, token, URL o clave que introducir en el flujo habitual de HA OS.
+- Tras actualizar el componente y reiniciar Core, las opciones ya autorizadas se conservan y la escucha arranca automáticamente, sin nueva autorización del bot. Un grupo autorizado permite comandos a todos sus miembros.
+- Snapshots de eventos, cola acotada y parada/limpieza al desactivar o descargar la entrada; callbacks, nonces y deduplicación compartidos entre el listener nativo y `menu_compra.telegram_update` legacy.
+- Se conservan el blueprint en su ruta Git estable y la acción legacy por compatibilidad 1.1.x. Se recomienda desactivar **solo la antigua automatización Telegram de Menú y Compra**, nunca las de otros usos. No se borran ni modifican automáticamente automatizaciones.
+- Para restaurar JSON: desactivar Telegram desde sus opciones y reactivarlo tras verificar los datos, evitando escrituras concurrentes. Las comprobaciones de identidad y la escritura no son atómicas.
+
+La **app sigue en 1.1.0**, con la misma interfaz y funciones; no necesita actualizarse para este cambio. Distribución del componente por repositorio personalizado HACS/Marketplace de tipo **Integración**, con ZIP manual **1.2.0** como alternativa, no requisito. Core mínimo **2026.11.1**. Estas notas no certifican publicación, CI nueva ni instalación real de HA/Telegram.
+
+## 1.1.1 · HACS / Marketplace (histórico)
 
 - Instalación y actualizaciones como repositorio personalizado de tipo Integración.
 - Metadatos `hacs.json` y marca local de la integración con el diseño ya aprobado.

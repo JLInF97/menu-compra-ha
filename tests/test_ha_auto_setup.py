@@ -558,7 +558,7 @@ async def test_health_compatibility_over_real_tcp_version_fixture(version):
 
 def test_manifest_translations_and_pinned_core_source_contract():
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == "1.1.1"
+    assert manifest["version"] == "1.2.0"
     # Core 2026.11.1 config_entries.py:1648-1667 rejects all rediscovery
     # BEFORE the handler if this flag is true. The flow enforces one DOMAIN ID.
     assert manifest["single_config_entry"] is False

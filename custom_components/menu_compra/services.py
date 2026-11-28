@@ -62,12 +62,15 @@ async def telegram_update(hass, runtime, data):
     if entity_id != runtime.router.event_entity or not entity_id.startswith("event."):
         raise ServiceValidationError("La entidad Telegram no coincide con la configurada")
     state = hass.states.get(entity_id)
-    if state is None:
+    if state is None or state.attributes.get("restored"):
         return {"handled": False}
     try:
         timestamp = datetime.fromisoformat(data["event_timestamp"])
         previous = datetime.fromisoformat(data["previous_timestamp"])
         current = datetime.fromisoformat(state.state)
+        if (timestamp.utcoffset() is None or previous.utcoffset() is None
+                or current.utcoffset() is None):
+            return {"handled": False}
         age = (datetime.now(timezone.utc) - timestamp).total_seconds()
         if timestamp <= previous or timestamp > current or age < -5 or age > 120:
             return {"handled": False}
@@ -77,7 +80,7 @@ async def telegram_update(hass, runtime, data):
     # en cola no se pierde el anterior ni se usan sus datos con un timestamp nuevo.
     # Son datos de una acción HA autorizada, nunca un webhook público.
     attrs = event_payload(dict(data["event_data"]))
-    if state.state == data["event_timestamp"] and attrs != event_payload(dict(state.attributes)):
+    if timestamp == current and attrs != event_payload(dict(state.attributes)):
         raise ServiceValidationError("Los datos no coinciden con el evento Telegram actual")
     if attrs.get("event_type") not in ("telegram_command", "telegram_callback"):
         return {"handled": False}

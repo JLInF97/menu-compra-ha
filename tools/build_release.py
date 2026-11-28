@@ -34,6 +34,7 @@ HA_REQUIRED = ["custom_components/menu_compra/__init__.py", "custom_components/m
                "custom_components/menu_compra/discovery.py",
                "custom_components/menu_compra/api.py", "custom_components/menu_compra/actions.py",
                "custom_components/menu_compra/settings.py", "custom_components/menu_compra/telegram.py",
+               "custom_components/menu_compra/telegram_listener.py",
                "custom_components/menu_compra/services.py",
                "custom_components/menu_compra/strings.json", "custom_components/menu_compra/translations/es.json",
                "blueprints/automation/menu_compra/telegram.yaml", "INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "LICENSE"]

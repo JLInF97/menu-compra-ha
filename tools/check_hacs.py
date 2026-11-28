@@ -71,7 +71,7 @@ def check(root: Path = ROOT) -> dict:
         url = urlparse(manifest[name])
         if url.scheme != "https" or not url.netloc:
             raise ValueError(f"manifest.json: {name} debe ser una URL HTTPS")
-    for required in ("__init__.py", "config_flow.py", "strings.json", "translations/es.json", "LICENSE"):
+    for required in ("__init__.py", "config_flow.py", "telegram_listener.py", "strings.json", "translations/es.json", "LICENSE"):
         if not (component / required).is_file():
             raise ValueError(f"Falta un archivo de la integración: {required}")
     if png_size(component / "brand/icon.png") != (256, 256):

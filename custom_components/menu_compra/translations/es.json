@@ -86,7 +86,7 @@
       },
       "telegram": {
         "title": "Telegram",
-        "description": "Selecciona la entidad del bot existente y los chats permitidos. Dejar los campos vacíos desactiva Telegram; no cambia el enlace con la app.",
+        "description": "Selecciona la entidad de eventos de tu Telegram Bot existente y autoriza sus chats. La integración escucha directamente: no necesitas blueprint, ZIP ni automatización. Si ya usabas la automatización antigua de Menú y Compra, puedes desactivarla; no toques las de otros usos. Dejar los campos vacíos desactiva Telegram, sin cambiar el enlace con la app.",
         "data": {
           "telegram_event_entity": "Entidad de eventos Telegram (opcional)",
           "allowed_chats": "Chats permitidos, separados por comas (vacío: Telegram desactivado)"

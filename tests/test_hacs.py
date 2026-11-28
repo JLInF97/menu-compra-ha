@@ -24,7 +24,7 @@ def checkout_fixture(tmp_path):
 
 def test_local_distribution_contract_and_separate_versions():
     report = check()
-    assert report["integration_version"] == "1.1.1"
+    assert report["integration_version"] == "1.2.0"
     assert report["minimum_homeassistant"] == "2026.11.1"
     assert report["app_installed"] is False
     assert report["blueprint_installed"] is False
@@ -33,7 +33,7 @@ def test_local_distribution_contract_and_separate_versions():
     assert "custom_components/menu_compra/brand/icon.png" in report["files"]
     assert not any(name.endswith((".pyc", ".pyo")) for name in report["files"])
     config = yaml.safe_load((ROOT / "menu_compra/config.yaml").read_text(encoding="utf-8"))
-    assert config["version"] == "1.1.0", "Solo la integración se publica como 1.1.1"
+    assert config["version"] == "1.1.0", "Solo la integración se publica como 1.2.0"
 
 
 def test_approved_artwork_preserved_without_redesign():
@@ -93,7 +93,7 @@ def test_reject_second_integration(checkout_fixture):
         check(checkout_fixture)
 
 
-@pytest.mark.parametrize("relative", ["brand/icon.png", "brand/logo.png", "manifest.json", "__init__.py", "translations/es.json"])
+@pytest.mark.parametrize("relative", ["brand/icon.png", "brand/logo.png", "manifest.json", "__init__.py", "telegram_listener.py", "translations/es.json"])
 def test_reject_missing_distribution_files(checkout_fixture, relative):
     (checkout_fixture / COMPONENT_PATH / relative).unlink()
     with pytest.raises((OSError, ValueError)):

@@ -16,7 +16,7 @@ def test_versions_are_independent_and_manifest_is_authoritative():
     manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
     app = yaml.safe_load((ROOT / 'menu_compra/config.yaml').read_text(encoding='utf-8'))
     assert APP_VERSION == app['version'] == '1.1.0'
-    assert VERSION == INTEGRATION_VERSION == manifest['version'] == '1.1.1'
+    assert VERSION == INTEGRATION_VERSION == manifest['version'] == '1.2.0'
     assert APP_VERSION != INTEGRATION_VERSION
 
 
@@ -71,7 +71,7 @@ def test_telegram_compatibility_command_uses_current_builder_without_app_output(
 def test_pure_component_modules_are_loaded_from_requested_extraction():
     from test_ha_support import pure_module
     expected = Path(os.environ.get('MENU_COMPRA_TEST_COMPONENT_DIR') or str(ROOT / 'custom_components/menu_compra')).resolve()
-    for name in ('api', 'actions', 'settings', 'telegram', 'discovery'):
+    for name in ('api', 'actions', 'settings', 'telegram', 'discovery', 'telegram_listener'):
         module = pure_module(name)
         assert Path(module.__file__).resolve() == expected / (name + '.py')
     if os.environ.get('MENU_COMPRA_TEST_COMPONENT_DIR'):

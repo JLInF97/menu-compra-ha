@@ -1,6 +1,16 @@
 # Verificación de Menú y Compra
 
-## Integración 1.1.1 · distribución por Marketplace
+## Integración 1.2.0 · Telegram nativo
+
+La integración escucha directamente la entidad `event` del Telegram Bot configurado cuando existen chats autorizados. No requiere descargar un ZIP, importar un blueprint ni crear una automatización. Se mantiene la aplicación **1.1.0**, el mismo bot y la base de datos existente; no se añade ningún receptor polling/webhook.
+
+Se verifica por separado el listener/cola/router con backend real, la compatibilidad del servicio anterior con la misma deduplicación, y un probe aislado de las APIs **reales de Core 2026.11.1** en su imagen oficial. En este último, bot, salud HTTP y entrega Telegram son fixtures explícitas: no equivale a usar Telegram en la instalación del usuario. Los informes, checks y paquetes pertenecen al commit concreto de [GitHub Actions](https://github.com/JLInF97/menu-compra-ha/actions); su alcance reproducible se detalla en [PRUEBAS.md](PRUEBAS.md).
+
+Vaciar entidad/chats detiene la escucha mediante la recarga de la entrada. La descarga de código no otorga acceso a ningún chat nuevo. Si se mantiene una automatización antigua, puede desactivarse solo la de Menú y Compra: no se elimina ni modifica automáticamente. Durante la transición comparte router y deduplicación con la escucha nativa.
+
+El usuario confirma que **la instalación de la integración 1.1.1 por HACS funciona**. Esto valida ese canal en su equipo, no el nuevo diálogo nativo 1.2.0, que requiere su propia comprobación después de actualizar y reiniciar Core.
+
+## Histórico: integración 1.1.1 · distribución por Marketplace
 
 La aplicación permanece en **1.1.0**. Esta entrega cambia la distribución de la integración, su marca local y las guías; no modifica el runtime de la app ni sus datos. El componente se obtiene como **repositorio personalizado**, no se anuncia como aprobado en el catálogo general. Marketplace lee el mismo formato `hacs.json` de HACS y requiere Core **2026.11.1 o posterior** para esta integración.
 

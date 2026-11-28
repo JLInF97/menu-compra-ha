@@ -9,9 +9,9 @@ Menú semanal, lista de la compra compartida y catálogo con precios por superme
 | Pieza | Versión | Dónde se instala | Para qué sirve |
 | --- | --- | --- | --- |
 | **App Menú y Compra** | **1.1.0** | **Ajustes → Aplicaciones → Instalar aplicación**, añadiendo este repositorio | Interfaz web por Ingress y almacenamiento de menú, compra, catálogo y precios. Funciona sin Telegram. |
-| **Integración Menú y Compra** | **1.1.1** | **Ajustes → Marketplace**, como repositorio personalizado de tipo **Integración** | Enlace automático de la app con las acciones de Home Assistant y, opcionalmente, tu bot Telegram existente. |
+| **Integración Menú y Compra** | **1.2.0** | **Ajustes → Marketplace**, como repositorio personalizado de tipo **Integración** | Enlace automático de la app con las acciones de Home Assistant y, opcionalmente, tu bot Telegram existente. |
 
-El Marketplace es el sucesor integrado de HACS desde Core 2026.11: **no hay que instalar el antiguo HACS**. Este proyecto se añade mediante su URL; no se presenta como aprobado ni incluido en el catálogo global. El Marketplace instala solo `custom_components/menu_compra`, **no instala la app ni el blueprint Telegram**.
+El Marketplace es el sucesor integrado de HACS desde Core 2026.11: **no hay que instalar el antiguo HACS**. Este proyecto se añade mediante su URL; no se presenta como aprobado ni incluido en el catálogo global. El Marketplace instala solo `custom_components/menu_compra`, **no instala la app**. Telegram ya viene integrado: no requiere ZIP, blueprint ni automatización.
 
 ## Empezar: instalación nueva
 
@@ -19,11 +19,11 @@ Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. P
 
 1. En la **tienda de aplicaciones → ⋮ → Repositorios**, añade `https://github.com/JLInF97/menu-compra-ha`. [Añadir repositorio de apps](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJLInF97%2Fmenu-compra-ha).
 2. Instala e inicia la **app 1.1.0**. Revisa su registro, activa **Mostrar en la barra lateral** y abre la interfaz web.
-3. Para enlazar con HA, ve a **Ajustes → Marketplace → Añadir desde enlace** (*Add from link*). Añade la misma URL, con tipo **Integración** si se solicita, e instala la **integración 1.1.1**. El Marketplace te pedirá conectar GitHub si aún no lo has hecho. [Abrir el repositorio en Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JLInF97&repository=menu-compra-ha&category=integration).
+3. Para enlazar con HA, ve a **Ajustes → Marketplace → Añadir desde enlace** (*Add from link*). Añade la misma URL, con tipo **Integración** si se solicita, e instala la **integración 1.2.0**. El Marketplace te pedirá conectar GitHub si aún no lo has hecho. [Abrir el repositorio en Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JLInF97&repository=menu-compra-ha&category=integration).
 4. **Reinicia Home Assistant Core**, no solo la app. Comprueba **Menú y Compra** en **Ajustes → Dispositivos y servicios**: la app 1.1.0 enlaza automáticamente, **sin introducir URL ni copiar claves**. Si hay varias instalaciones, elige la correcta.
-5. **Solo si quieres Telegram:** autoriza explícitamente sus chats e importa el blueprint desde la URL indicada en [HA_TELEGRAM.md](HA_TELEGRAM.md). No se crea otro bot ni se autoriza ningún chat automáticamente.
+5. **Solo si quieres Telegram:** abre **Menú y Compra → Configurar → Telegram**, elige la entidad de eventos de tu **Telegram Bot existente** e indica sus **chats permitidos**. Al guardar se activa la escucha nativa; dejar los campos vacíos la desactiva. No se crea otro bot, no se autorizan chats automáticamente ni se importa un blueprint. [Comandos y seguridad](HA_TELEGRAM.md).
 
-**¿Ya lo usabas?** Si tienes la app **1.1.0**, no necesita actualización para usar la integración **1.1.1**. Desde **1.0.0**, el orden es **integración → reinicio de Core → actualización de la misma app**. Una copia manual del componente puede pasar a gestión por Marketplace sin borrar la entrada ni los datos. [Instalación, actualización, ZIP, migración y diagnóstico](INSTALACION.md).
+**¿Ya lo usabas?** Si tienes la app **1.1.0**, no necesita actualización para usar la integración **1.2.0**. Con entidad y chats ya autorizados, Telegram arranca automáticamente tras reiniciar Core; desactiva solo tu antigua automatización Telegram de Menú y Compra, nunca las de otros usos. Desde **1.0.0**, el orden es **integración → reinicio de Core → actualización de la misma app**. Una copia manual del componente puede pasar a gestión por Marketplace sin borrar la entrada ni los datos. [Instalación, actualización, ZIP, migración y diagnóstico](INSTALACION.md).
 
 ## Uso y documentación
 
@@ -35,7 +35,7 @@ Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. P
 | --- | --- |
 | [INSTALACION.md](INSTALACION.md) | Instalación nueva, adopción por Marketplace, actualizaciones, migración local/repositorio, ZIP y recuperación. |
 | [Guía de uso y copias](menu_compra/DOCS.md) | Funciones de la interfaz, datos compartidos, persistencia y restauración. |
-| [Home Assistant y Telegram](HA_TELEGRAM.md) | Blueprint opcional, chats, comandos, acciones y seguridad. |
+| [Home Assistant y Telegram](HA_TELEGRAM.md) | Telegram nativo, chats, comandos, acciones y seguridad; anexo histórico del blueprint. |
 | [Enlace automático](ENLACE_AUTOMATICO.md) | Descubrimiento, estados y configuración manual avanzada. |
 | [PRUEBAS.md](PRUEBAS.md) · [VERIFICACION.md](VERIFICACION.md) | Procedimientos reproducibles y evidencias con sus límites. |
 | [Cambios de la app](menu_compra/CHANGELOG.md) · [Cambios de la integración](custom_components/menu_compra/CHANGELOG.md) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) | Historial y paquetes disponibles. |

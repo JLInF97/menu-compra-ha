@@ -64,7 +64,7 @@ def test_current_installation_guides_do_not_deny_marketplace_distribution(relati
 
 def test_quickstart_distinguishes_versions_and_links_to_full_installation():
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-    assert '1.1.1' in readme and '1.1.0' in readme
+    assert '1.2.0' in readme and '1.1.0' in readme
     assert '(INSTALACION.md)' in readme
     install = (ROOT / 'INSTALACION.md').read_text(encoding='utf-8')
     assert 'https://github.com/JLInF97/menu-compra-ha' in install

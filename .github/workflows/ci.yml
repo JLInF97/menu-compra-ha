@@ -72,6 +72,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  telegram_core:
+    name: Telegram nativo · Core 2026.11.1 real aislado
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Probar helpers, estados y acciones reales de Core sin automatización
+        # Índice oficial 2026.11.1 comprobado en ghcr.io; no se usa :latest.
+        # El bot, la salud HTTP y el envío son fixtures: no hay Telegram real.
+        run: |
+          mkdir -p build/ha-core-evidence
+          set -o pipefail
+          docker run --rm --network none --read-only \
+            --tmpfs /tmp:rw,nosuid,size=128m \
+            --env TMPDIR=/tmp --env PYTHONDONTWRITEBYTECODE=1 \
+            --entrypoint python --volume "$PWD:/test:ro" \
+            ghcr.io/home-assistant/home-assistant@sha256:6785d1eca68747a524c156faae1b139ed415c07357386ae6fe17291986e59e82 \
+            /test/tools/check_ha_telegram.py \
+            | tee build/ha-core-evidence/telegram-native.json
+      - name: Conservar prueba del runtime aislado
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: telegram-core-2026.11.1
+          path: build/ha-core-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
   contenedor:
     name: Contenedor Linux ${{ matrix.arch }} · producción
     runs-on: ubuntu-24.04

@@ -1,0 +1,182 @@
+"""Probe de wiring en Core2026.11.1 REAL; bot/salud/salida son fixtures explícitas.
+
+Ejecutar en la imagen oficial fijada en CI, sin red exterior ni credenciales.
+No arranca Telegram Bot ni simula una entrega Telegram en Internet. La suite
+pytest separada prueba las operaciones contra la app FastAPI/SQLite real.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from datetime import datetime, timedelta, timezone
+import importlib.metadata
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import MappingProxyType
+
+
+async def run(component_dir: Path) -> dict:
+    # Imports reales: no sys.modules['homeassistant'] ni adaptadores de helpers.
+    from aiohttp import web
+    from homeassistant.config_entries import ConfigEntries, ConfigEntry
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    assert importlib.metadata.version('homeassistant') == '2026.11.1'
+    spec = importlib.util.spec_from_file_location('_menu_compra_real_core_probe', component_dir / '__init__.py',
+                                               submodule_search_locations=[str(component_dir)])
+    component = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = component
+    spec.loader.exec_module(component)
+    from _menu_compra_real_core_probe.telegram import event_payload
+
+    key = 'explicit-probe-fixture-' + 'x' * 43
+    checks = []
+    sends = []
+    server = web.Application()
+
+    async def health(request):
+        assert request.headers.get('Authorization') == 'Bearer ' + key
+        return web.json_response({'status': 'ok', 'version': '1.1.0'})
+
+    server.router.add_get('/bridge/v1/health', health)
+    runner = web.AppRunner(server, access_log=None)
+    await runner.setup()
+    site = web.TCPSite(runner, '127.0.0.1', 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]
+    with tempfile.TemporaryDirectory(prefix='mc-real-core-probe-') as directory:
+        hass = HomeAssistant(directory)
+        hass.config_entries = ConfigEntries(hass, {})
+        await hass.config_entries.async_initialize()
+        await er.async_load(hass)
+        registry = er.async_get(hass)
+        try:
+            def make_entry(domain, data, unique_id):
+                return ConfigEntry(version=1, minor_version=1, domain=domain,
+                                   title='Explicit CI probe fixture', data=data, options={},
+                                   source='user', unique_id=unique_id, discovery_keys=MappingProxyType({}),
+                                   subentries_data=None)
+
+            bot = make_entry('telegram_bot', {}, 'explicit-bot-fixture')
+            entry = make_entry('menu_compra', {'base_url': f'http://127.0.0.1:{port}', 'api_key': key,
+                                              'telegram_event_entity': 'event.explicit_probe_bot',
+                                              'allowed_chats': [77]}, 'menu_compra')
+            # Registros reales de Core. No cargar el receptor Telegram: no hay token.
+            hass.config_entries._entries[bot.entry_id] = bot
+            hass.config_entries._entries[entry.entry_id] = entry
+            record = registry.async_get_or_create('event', 'telegram_bot', 'explicit-probe-event',
+                                                  suggested_object_id='explicit_probe_bot', config_entry=bot)
+            assert record.entity_id == 'event.explicit_probe_bot'
+            entity = record.entity_id
+
+            async def capture(call):
+                sends.append(dict(call.data))
+
+            hass.services.async_register('telegram_bot', 'send_message', capture)
+            hass.services.async_register('telegram_bot', 'answer_callback_query', capture)
+            now = datetime.now(timezone.utc)
+
+            def stamp():
+                nonlocal now
+                now = max(datetime.now(timezone.utc), now + timedelta(milliseconds=1))
+                return now.isoformat()
+
+            def attrs(message_id, chat=77):
+                return {'event_type': 'telegram_command', 'id': message_id, 'chat_id': chat,
+                        'user_id': 77, 'command': '/menuc', 'args': [],
+                        'bot': {'config_entry_id': bot.entry_id, 'username': 'explicit_probe_bot'}}
+
+            hass.states.async_set(entity, 'unknown', {'event_type': None})
+            assert await component.async_setup_entry(hass, entry)
+            runtime = entry.runtime_data
+            listener = runtime.listener
+            assert listener is not None
+            await hass.async_block_till_done()
+            await asyncio.wait_for(listener.async_wait_idle(), timeout=10)
+            assert not sends, 'No debe reproducir el estado anterior al setup'
+            checks.append('setup-registers-native-listener-without-automation-or-replay')
+
+            before = hass.states.get(entity).last_updated.isoformat()
+            timestamp = stamp()
+            event_attrs = attrs(1)
+            hass.states.async_set(entity, timestamp, event_attrs)
+            await hass.async_block_till_done()
+            await asyncio.wait_for(listener.async_wait_idle(), timeout=10)
+            assert len(sends) == 1
+            assert sends[0]['config_entry_id'] == bot.entry_id and sends[0]['chat_id'] == 77
+            assert sends[0]['parse_mode'] == 'plain_text' and 'Menú y Compra' in sends[0]['message']
+            checks.append('first-fresh-command-from-unknown-state-and-real-core-roundtrip')
+
+            # Servicio compatible real y mismo router: no produce otra respuesta.
+            await hass.services.async_call('menu_compra', 'telegram_update', {
+                'config_entry_id': entry.entry_id, 'event_entity': entity,
+                'event_timestamp': timestamp, 'previous_timestamp': before,
+                'event_data': event_payload(event_attrs)}, blocking=True, return_response=True)
+            assert len(sends) == 1
+            checks.append('legacy-and-native-share-deduplication')
+
+            hass.states.async_set(entity, stamp(), attrs(2, chat=78))
+            hass.states.async_set('event.unrelated_probe', stamp(), attrs(3))
+            await hass.async_block_till_done()
+            await asyncio.wait_for(listener.async_wait_idle(), timeout=10)
+            assert len(sends) == 1
+            checks.append('unauthorized-chat-and-unrelated-entity-have-no-effects')
+
+            assert await component.async_unload_entry(hass, entry)
+            await entry._async_process_on_unload(hass)
+            assert listener.task is None or listener.task.done()
+            assert not hass.services.has_service('menu_compra', 'telegram_update')
+            hass.states.async_set(entity, stamp(), attrs(4))
+            await hass.async_block_till_done()
+            assert len(sends) == 1
+            checks.append('unload-removes-listener-task-and-services')
+
+            assert await component.async_setup_entry(hass, entry)
+            await hass.async_block_till_done()
+            listener = entry.runtime_data.listener
+            await asyncio.wait_for(listener.async_wait_idle(), timeout=10)
+            assert len(sends) == 1
+            hass.states.async_set(entity, stamp(), attrs(5))
+            await hass.async_block_till_done()
+            await asyncio.wait_for(listener.async_wait_idle(), timeout=10)
+            assert len(sends) == 2
+            checks.append('reload-has-one-listener-and-does-not-replay-current-state')
+            assert await component.async_unload_entry(hass, entry)
+            await entry._async_process_on_unload(hass)
+
+            # Opciones actualizadas con la API real después de cerrar el listener.
+            hass.config_entries.async_update_entry(entry, options={'telegram_event_entity': '', 'allowed_chats': []})
+            assert await component.async_setup_entry(hass, entry)
+            assert entry.runtime_data.listener is None
+            hass.states.async_set(entity, stamp(), attrs(6))
+            await hass.async_block_till_done()
+            assert len(sends) == 2
+            checks.append('cleared-options-disable-native-telegram')
+            assert await component.async_unload_entry(hass, entry)
+            await entry._async_process_on_unload(hass)
+        finally:
+            # Esta sesión pertenece exclusivamente a la instancia efímera de prueba.
+            session = async_get_clientsession(hass)
+            await session.close()
+            await hass.async_stop(force=True)
+            await runner.cleanup()
+    return {'success': True, 'core_version': '2026.11.1', 'real_core_helpers_and_registries': True,
+            'real_telegram_delivery': False, 'real_user_home_assistant': False,
+            'bot_config_entry_fixture': True, 'http_health_fixture': True,
+            'outgoing_service_sink_fixture': True, 'checks': checks, 'check_count': len(checks)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--component-dir', type=Path, default=Path(__file__).resolve().parents[1] / 'custom_components/menu_compra')
+    args = parser.parse_args()
+    print(json.dumps(asyncio.run(run(args.component_dir.resolve())), ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

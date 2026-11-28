@@ -32,7 +32,7 @@ def blueprint():
 
 def test_manifest_translations_services_blueprint_are_consistent():
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["domain"] == "menu_compra" and manifest["version"] == "1.1.1"
+    assert manifest["domain"] == "menu_compra" and manifest["version"] == "1.2.0"
     assert manifest["config_flow"] is True and manifest.get("single_config_entry", False) is False
     assert manifest["requirements"] == [] and set(manifest["after_dependencies"]) == {"hassio", "telegram_bot"}
     strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))

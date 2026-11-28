@@ -1,23 +1,23 @@
 # Guía de uso de Menú y Compra
 
-**App 1.1.0 · Integración HA 1.1.1.** Esta guía conserva las funciones de la interfaz, el uso compartido y las precauciones de copias/restauración. Para instalar, actualizar, adoptar Marketplace o cambiar de app local a repositorio, consulta **[INSTALACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md)**.
+**App 1.1.0 · Integración HA 1.2.0.** Esta guía conserva las funciones de la interfaz, el uso compartido y las precauciones de copias/restauración. Para instalar, actualizar, adoptar Marketplace o cambiar de app local a repositorio, consulta **[INSTALACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md)**.
 
 ## Requisitos
 
 - **Home Assistant OS**, Supervisor y arquitectura **amd64** o **aarch64**. Home Assistant Container por sí solo no instala estas apps; no se declara soporte de 32 bits.
 - Administrador para instalar/reiniciar y acceso a Internet para descargar imagen/dependencias. Samba o Terminal & SSH solo se necesitan si eliges la copia manual de archivos.
-- Para la integración y el blueprint: **Home Assistant Core 2026.11.1 o posterior**. La app y sus datos siguen siendo 1.1.0; no hay que actualizarla a 1.1.1.
+- Para la integración y Telegram nativo: **Home Assistant Core 2026.11.1 o posterior**. La app y sus datos siguen siendo 1.1.0; no hay que actualizarla a 1.2.0.
 
-[Repositorio público](https://github.com/JLInF97/menu-compra-ha) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](LICENSE) · [Comprobaciones y límites](#comprobaciones-y-límites).
+[Repositorio público](https://github.com/JLInF97/menu-compra-ha) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](https://github.com/JLInF97/menu-compra-ha/blob/main/LICENSE) · [Comprobaciones y límites](#comprobaciones-y-límites).
 
 ## Instalar la app y, opcionalmente, la integración
 
 1. **App 1.1.0:** añade `https://github.com/JLInF97/menu-compra-ha` en **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Repositorios**. Instala, inicia, revisa Registro y activa Mostrar en la barra lateral; abre Interfaz web por Ingress. No publiques el puerto 8099.
-2. **Integración 1.1.1:** en **Ajustes → Marketplace → Añadir desde enlace** (*Add from link*), añade la misma URL como repositorio personalizado, tipo **Integración**, e instala. **Reinicia Core**, no solo la app. Es el sucesor integrado de HACS, no se instala el HACS antiguo en Core 2026.11 ni se afirma inclusión/aprobación en el catálogo global.
+2. **Integración 1.2.0:** en **Ajustes → Marketplace → Añadir desde enlace** (*Add from link*), añade la misma URL como repositorio personalizado, tipo **Integración**, e instala. **Reinicia Core**, no solo la app. Es el sucesor integrado de HACS, no se instala el HACS antiguo en Core 2026.11 ni se afirma inclusión/aprobación en el catálogo global.
 3. Comprueba **Menú y Compra** en **Ajustes → Dispositivos y servicios**: bajo Supervisor el enlace es automático, sin escribir URL ni copiar claves. Con varias instalaciones, elige la correcta.
-4. Telegram es opcional: requiere tu bot HA existente, chats autorizados explícitamente y un blueprint importado aparte. **Marketplace instala solo `custom_components/menu_compra`; no descarga la app ni el blueprint.**
+4. Telegram es opcional: abre **Menú y Compra → Configurar → Telegram**, selecciona la entidad de eventos de tu bot HA existente y autoriza explícitamente los IDs de chats. Al guardar se activa la escucha nativa; vaciar los campos la desactiva. **No necesita ZIP, blueprint ni automatización.** Marketplace instala solo `custom_components/menu_compra`, no la app.
 
-El instalador local de la app es `menu-compra-ha-1.1.0-instalar.zip`; la alternativa manual de integración es `menu-compra-ha-1.1.1-integracion.zip`. No los intercambies: la app local va completa en `/local_apps/menu_compra/` o la antigua `/addons/menu_compra/`, nunca ambas; el componente va en `/config/custom_components/menu_compra/`. `Dockerfile` y `config.yaml` deben estar juntos. [Pasos completos y diagnóstico de instalación](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#alternativa-manual-con-zip).
+El instalador local de la app es `menu-compra-ha-1.1.0-instalar.zip`; la alternativa manual de integración es `menu-compra-ha-1.2.0-integracion.zip`. No los intercambies: la app local va completa en `/local_apps/menu_compra/` o la antigua `/addons/menu_compra/`, nunca ambas; el componente va en `/config/custom_components/menu_compra/`. `Dockerfile` y `config.yaml` deben estar juntos. [Pasos completos y diagnóstico de instalación](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#alternativa-manual-con-zip).
 
 **Datos existentes:** desde 1.0.0, haz copia y actualiza **integración → reinicio de Core → misma app**. Si ya usas app 1.1.0, solo cambia la integración. Para adoptar una copia manual, no borres primero carpeta, entrada, `.storage`, base ni automatización. Cambiar de app local a app del repositorio crea otra instalación con **otro `/data`**: exige migración explícita, no mueve los datos automáticamente.
 
@@ -40,9 +40,11 @@ El borrado actúa sobre la base actual. No puede reescribir copias JSON, copias 
 
 ### Enlace automático con Home Assistant y Telegram
 
-Instala/inicia la **app 1.1.0**, instala la **integración 1.1.1** desde **Ajustes → Marketplace** y **reinicia Core**. Con una sola app descubierta la entrada se crea automáticamente en **Ajustes → Dispositivos y servicios**, sin escribir URL ni copiar claves. Con varias instalaciones hay que elegir, nunca se selecciona una arbitrariamente. La app no instala código en `/config` por sí sola; Marketplace gestiona el componente. La alternativa manual es `menu-compra-ha-1.1.1-integracion.zip`.
+Instala/inicia la **app 1.1.0**, instala la **integración 1.2.0** desde **Ajustes → Marketplace** y **reinicia Core**. Con una sola app descubierta la entrada se crea automáticamente en **Ajustes → Dispositivos y servicios**, sin escribir URL ni copiar claves. Con varias instalaciones hay que elegir, nunca se selecciona una arbitrariamente. La app no instala código en `/config` por sí sola; Marketplace gestiona el componente. La alternativa manual es `menu-compra-ha-1.2.0-integracion.zip`.
 
-**Marketplace no descarga el blueprint.** Si quieres Telegram, importa por separado `https://github.com/JLInF97/menu-compra-ha/blob/main/blueprints/automation/menu_compra/telegram.yaml` desde **Ajustes → Automatizaciones y escenas → Blueprints → Importar blueprint**. Configura explícitamente en las opciones la entidad de eventos de Telegram Bot y los chats permitidos, y crea una sola automatización con el blueprint; conserva la existente si ya la usabas. Una lista vacía desactiva Telegram: **el descubrimiento no autoriza chats ni grupos**. Reutiliza el bot existente; no añadas otro polling/webhook para el mismo bot. [Guía Telegram, comandos y acciones](https://github.com/JLInF97/menu-compra-ha/blob/main/HA_TELEGRAM.md) · [Guía del enlace automático](https://github.com/JLInF97/menu-compra-ha/blob/main/ENLACE_AUTOMATICO.md).
+**Telegram nativo, sin ZIP ni blueprint:** en **Menú y Compra → Configurar → Telegram**, elige la entidad de eventos de Telegram Bot y los IDs de chats permitidos. Al guardar se activa la escucha; una lista vacía o quitar la entidad la desactiva. **El descubrimiento no autoriza chats ni grupos** y Telegram Bot también debe permitir esos chats. Reutiliza el bot existente; no añadas otro bot, polling ni webhook. Autorizar un grupo permite iniciar comandos a todos sus miembros, no es una lista de usuarios individuales. Los botones siguen ligados al actor/chat/bot/tema.
+
+Al actualizar desde 1.1.x se conservan entidad y chats autorizados; la escucha comienza tras reiniciar Core sin nueva autorización del bot. Recomendamos desactivar **solo la antigua automatización Telegram de Menú y Compra**, nunca las demás del bot. No se borra ni modifica automáticamente ninguna automatización. El blueprint de ruta Git estable y `menu_compra.telegram_update` quedan solo como compatibilidad histórica, con router, nonces y deduplicación compartidos para evitar doble escritura/respuesta dentro de sus límites volátiles. [Guía Telegram, comandos y acciones](https://github.com/JLInF97/menu-compra-ha/blob/main/HA_TELEGRAM.md) · [Guía del enlace automático](https://github.com/JLInF97/menu-compra-ha/blob/main/ENLACE_AUTOMATICO.md).
 
 Una app nueva bajo Supervisor activa la conexión y genera una clave al arrancar; los ajustes existentes conservan clave y estado. Si estaba desactivada (`enabled: false`), pulsa **Activar** solo si quieres usarla; no hay campos que rellenar. Supervisor proporciona la identidad real de la app, no se adivina un hostname ni un prefijo de repositorio. La API de máquina sigue limitada a menú, compra y consultas de catálogo con Bearer propio; no cambia las protecciones web ni habilita puertos. Docker sin Supervisor, desarrollo y migraciones especiales disponen de **Configuración manual avanzada**, no es el flujo normal.
 
@@ -156,6 +158,8 @@ Las rutas de documentación `/api/backup` y `/api/restore` son internas al servi
 
 **Exporta primero el estado actual.** La restauración no mezcla ni añade: reemplaza el contenido compartido de la aplicación. Avisa a los demás usuarios para que dejen de editar durante la operación.
 
+Antes de restaurar, guarda aparte la entidad y los IDs de chats de **Menú y Compra → Configurar → Telegram** (son opciones, no secretos). Vacía esos campos y guarda para desactivar la escucha nativa; espera a que termine cualquier acción en curso. Si conservas una automatización legacy de Menú y Compra, mantenla desactivada también, sin tocar otras automatizaciones del bot. Evita escrituras concurrentes desde UI, Telegram o acciones HA. Las comprobaciones de identidad de botones se comparan antes de escribir, pero no son una precondición atómica del backend: no sustituyen esta pausa.
+
 Envía el JSON completo obtenido anteriormente mediante **`POST api/restore`**, con `Content-Type: application/json` y **`X-Menu-Compra: 1`**. La app valida el formato y las relaciones y lo restaura de forma transaccional. No edites a mano las tablas ni importes una lista de compra en texto como si fuera una copia.
 
 Si necesitas restaurar por API desde el navegador, abre el contexto de consola del iframe de esta app y ejecuta este selector de archivo. La confirmación es obligatoria porque la operación es destructiva:
@@ -185,18 +189,18 @@ Si necesitas restaurar por API desde el navegador, abre el contexto de consola d
 }
 ```
 
-Después, comprueba el catálogo, la lista y el menú. Conserva también una copia del código fuente de la app: una exportación JSON contiene los datos, no el instalador ni la imagen.
+Después, comprueba el catálogo, la lista y el menú. Solo entonces vuelve a seleccionar entidad y chats en **Configurar → Telegram** para reactivar la escucha y abre un panel nuevo con `/menuc`. El JSON no contiene esas opciones ni los secretos de conexión; conserva su configuración aparte o una copia completa de HA protegida. Conserva también una copia del código fuente de la app: una exportación JSON contiene los datos, no el instalador ni la imagen.
 
 ## Actualizar una instalación local
 
 La [guía de actualización](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#actualizar) detalla copias, adopción de una integración manual mediante Marketplace y orden de despliegue. Resumen:
 
 1. Exporta JSON y crea una copia HA que incluya app y configuración de la integración.
-2. Si partes de 1.0.0, instala primero **integración 1.1.1** y **reinicia Core**; después sustituye los archivos de la misma app local por la **app 1.1.0 completa**, en `/local_apps/menu_compra/` o la antigua `/addons/menu_compra/`. Busca actualizaciones y pulsa Actualizar. No cambies el slug ni `/data`.
-3. Si ya tienes app **1.1.0**, **no necesita actualizarse**: solo actualiza la integración a **1.1.1** y reinicia Core.
+2. Si partes de 1.0.0, instala primero **integración 1.2.0** y **reinicia Core**; después sustituye los archivos de la misma app local por la **app 1.1.0 completa**, en `/local_apps/menu_compra/` o la antigua `/addons/menu_compra/`. Busca actualizaciones y pulsa Actualizar. No cambies el slug ni `/data`.
+3. Si ya tienes app **1.1.0**, **no necesita actualizarse**: solo actualiza la integración a **1.2.0** y reinicia Core.
 4. Comprueba Registro, versión, datos por Ingress y una acción de lectura. Recarga el navegador si conserva recursos anteriores.
 
-No desinstales, no recrees la entrada ni la automatización y no regeneres claves. Al adoptar Marketplace no borres primero la carpeta del componente ni `.storage`. Para la misma app se conservan ID de entrada, entidad Telegram y chats/opciones; una entrada manual con el mismo origen puede adoptarse, pero otra instalación exige resolver el conflicto. Se respeta `enabled: false`: pulsa Activar solo si quieres enlazar. La integración admite backends 0.6.0/1.0.0/1.1.0 durante la transición.
+No desinstales, no recrees la entrada ni la automatización y no regeneres claves. Si pasas de Telegram 1.1.x a 1.2.0, desactiva solo su antigua automatización de Menú y Compra: ya no es necesaria. No toques las demás automatizaciones del bot. Al adoptar Marketplace no borres primero la carpeta del componente ni `.storage`. Para la misma app se conservan ID de entrada, entidad Telegram y chats/opciones; una entrada manual con el mismo origen puede adoptarse, pero otra instalación exige resolver el conflicto. Se respeta `enabled: false`: pulsa Activar solo si quieres enlazar. La integración admite backends 0.6.0/1.0.0/1.1.0 durante la transición.
 
 Para cambios propios, incrementa la versión de la app antes de buscar actualizaciones; si no es superior a la instalada, no aparecerá una actualización local nueva. Pasar de app local a app del repositorio no es este procedimiento: requiere [migración de datos y selección explícita](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#migrar-de-app-local-a-app-del-repositorio), porque tienen almacenamientos separados.
 
@@ -224,7 +228,7 @@ Para cambios propios, incrementa la versión de la app antes de buscar actualiza
 | Una petición manual de escritura falla | Usa JSON y la cabecera `X-Menu-Compra: 1`, desde el contexto Ingress correcto. No se necesita un token de administrador de Home Assistant. |
 | Un usuario no ve el panel | Comprueba que se activó Mostrar en la barra lateral y que tiene acceso a la app; `panel_admin` está a `false`. |
 | Precio o supermercado desactualizado | Comprueba que tienes 1.1.0 y recarga la interfaz. Al editar la ficha, la lista se sincroniza; una sesión abierta en otro dispositivo puede necesitar recarga. |
-| No aparece la entrada automática | App 1.1.0/integración 1.1.1, reinicio de Core y conexión activada. `announced` solo confirma el anuncio a Supervisor. Revisa Dispositivos y servicios; consulta la guía de enlace, sin publicar secretos. |
+| No aparece la entrada automática | App 1.1.0/integración 1.2.0, reinicio de Core y conexión activada. `announced` solo confirma el anuncio a Supervisor. Revisa Dispositivos y servicios; consulta la guía de enlace, sin publicar secretos. |
 | Servidor no disponible o enlace pendiente | Arranca app/Core, instala el componente si falta y reinicia Core. Hay reintentos sin rotar claves; no abras puertos ni actives modo DEV para arreglarlo. |
 | Se descubren varias apps | Elige explícitamente la correcta; local y repositorio tienen datos separados y no se migra la entrada en silencio. |
 | Un plato no coincide con un producto | Usa Añadir a la compra: permite escoger entre coincidencias o crear el producto. No se buscan ingredientes de recetas ni se descompone el texto automáticamente. |
@@ -242,7 +246,7 @@ Las comprobaciones históricas del empaquetado y de la app anteriores a 1.1.0 se
 
 **La confirmación del usuario en un Home Assistant de test corresponde a 1.0.0, no a 1.1.0; no incluyó hardware aarch64.** El agente no ejecutó esa instalación ni usó sus credenciales. Los documentos raíz [VERIFICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/VERIFICACION.md), [PREPUBLICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/PREPUBLICACION.md) y [CIERRE-1.0.0.md](https://github.com/JLInF97/menu-compra-ha/blob/main/CIERRE-1.0.0.md) conservan ese contexto histórico.
 
-La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica: no constituye una CI nueva de la integración 1.1.1. Sus pruebas y ZIP requieren evidencias propias. Las fixtures Supervisor/Core, los helpers y esquemas aislados no son una prueba en un runtime real de Home Assistant. Esta guía no certifica una CI nueva ni el enlace con Core/Supervisor real o la entrega al bot real.
+La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica: no constituye una CI nueva de la integración 1.2.0. Sus pruebas y ZIP requieren evidencias propias. Las fixtures Supervisor/Core, los helpers y esquemas aislados no son una prueba en un runtime real de Home Assistant. Esta guía no certifica una CI nueva ni el enlace con Core/Supervisor real o la entrega al bot real.
 
 Al desplegar en otro dispositivo o arquitectura conviene repetir detección en la tienda, construcción/arranque, Ingress, persistencia tras reinicio/actualización y recuperación de copias. La comprobación aarch64 sigue pendiente. La automatización Docker arm64 bajo QEMU, una vez ejecutada, no sustituirá una prueba completa en HA sobre hardware aarch64.
 
@@ -250,7 +254,7 @@ Al desplegar en otro dispositivo o arquitectura conviene repetir detección en l
 
 - [Marketplace y repositorios personalizados](https://www.home-assistant.io/integrations/marketplace/).
 - [Transición de HACS](https://www.hacs.xyz/docs/marketplace/).
-- [Importación y actualización de blueprints](https://www.home-assistant.io/docs/automation/using_blueprints/).
+- [Importación y actualización de blueprints](https://www.home-assistant.io/docs/automation/using_blueprints/) (solo para el anexo histórico de compatibilidad 1.1.x).
 - [Primera app: carpeta local e instalación](https://contributors.home-assistant.io/apps/first-app/).
 - [Referencia de config.yaml](https://contributors.home-assistant.io/apps/reference/configuration/).
 - [Ingress: IP de origen, usuarios y rutas relativas](https://contributors.home-assistant.io/apps/guides/ingress/).
