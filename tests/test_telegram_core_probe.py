@@ -31,9 +31,11 @@ def test_real_core_probe_uses_real_core_modules_not_global_stubs_or_ast_wrappers
 
 def test_core_probe_bootstraps_real_registry_dependencies_before_access():
     source = (ROOT / 'tools/check_ha_telegram.py').read_text(encoding='utf-8')
+    assert source.index('loader.async_setup(hass)') < source.index('await loader.async_get_custom_components(hass)')
     assert source.index('await loader.async_get_custom_components(hass)') < source.index('await async_load_base_functionality(hass)')
     assert source.index('await async_load_base_functionality(hass)') < source.index('registry = er.async_get(hass)')
     assert 'await er.async_load(hass)' not in source
+    assert source.index('await async_get_network(hass)') < source.index('session = async_get_clientsession(hass)')
 
 
 def test_core_probe_workflow_is_pinned_isolated_and_retains_its_own_evidence():

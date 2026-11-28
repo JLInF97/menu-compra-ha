@@ -23,6 +23,7 @@ async def run(component_dir: Path) -> dict:
     from aiohttp import web
     from homeassistant import loader
     from homeassistant.bootstrap import async_load_base_functionality
+    from homeassistant.components.network import async_get_network
     from homeassistant.config_entries import ConfigEntries, ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
@@ -54,11 +55,17 @@ async def run(component_dir: Path) -> dict:
     with tempfile.TemporaryDirectory(prefix='mc-real-core-probe-') as directory:
         hass = HomeAssistant(directory)
         hass.config_entries = ConfigEntries(hass, {})
+        session = None
         try:
             # Mismo bootstrap base que Core: prepara también device/area/etc.
             # EntityRegistry depende del registro de dispositivos desde 2026.11.
+            loader.async_setup(hass)
             await loader.async_get_custom_components(hass)
             assert await async_load_base_functionality(hass)
+            # El resolver aiohttp real requiere el singleton de red de Core.
+            # Solo detecta adaptadores locales; Docker sigue con --network none.
+            await async_get_network(hass)
+            session = async_get_clientsession(hass)
             registry = er.async_get(hass)
             def make_entry(domain, data, unique_id):
                 return ConfigEntry(version=1, minor_version=1, domain=domain,
@@ -165,10 +172,12 @@ async def run(component_dir: Path) -> dict:
             await entry._async_process_on_unload(hass)
         finally:
             # Esta sesión pertenece exclusivamente a la instancia efímera de prueba.
-            session = async_get_clientsession(hass)
-            await session.close()
-            await hass.async_stop(force=True)
-            await runner.cleanup()
+            try:
+                if session is not None:
+                    await session.close()
+                await hass.async_stop(force=True)
+            finally:
+                await runner.cleanup()
     return {'success': True, 'core_version': '2026.11.1', 'real_core_helpers_and_registries': True,
             'real_telegram_delivery': False, 'real_user_home_assistant': False,
             'bot_config_entry_fixture': True, 'http_health_fixture': True,
