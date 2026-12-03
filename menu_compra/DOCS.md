@@ -1,6 +1,10 @@
 # Guía de uso de Menú y Compra
 
-**App 1.1.0 · Integración HA 1.2.0.** Esta guía conserva las funciones de la interfaz, el uso compartido y las precauciones de copias/restauración. Para instalar, actualizar, adoptar Marketplace o cambiar de app local a repositorio, consulta **[INSTALACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md)**.
+> **BETA opt-in: app 1.1.1b1 · integración HA 1.2.1b1. Pendiente de validación y publicación.** [Guía beta completa](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md): copia Supervisor + JSON estable → integración beta primero → reinicio de Core → nueva app marcada Beta desde `https://github.com/JLInF97/menu-compra-ha#beta` → restaurar una **copia** JSON en Beta. No uses la actualización estable descrita abajo para entrar en beta.
+>
+> La Beta tiene identidad, `/data`, origen, clave bridge y entrada propios; no comparte base ni sincroniza cambios con la estable. La integración beta actualiza el único dominio Core y afecta también a la entrada estable. **Beta sin chats por defecto**; no asignes la misma entidad de bot y chats a ambas entradas. Para probarlos, pausa solo Telegram estable desde sus opciones o usa otro chat de prueba. Para salir, exporta Beta si quieres guardar cambios, detén Beta antes de reactivar chats estables e instala explícitamente la integración estable + reinicio: apagar Pre-release no hace downgrade ni revierte datos.
+
+**Referencia estable: app 1.1.0 · integración HA 1.2.0.** Las secciones de instalación/actualización siguientes describen ese canal. El uso de la interfaz y las precauciones de copias/restauración son comunes a ambos; «Marca» en la beta es solo un cambio visible, sin migración ni cambios en claves `supermarket*`. Para instalar, actualizar, adoptar Marketplace o cambiar de app local a repositorio, consulta **[INSTALACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md)**.
 
 ## Requisitos
 

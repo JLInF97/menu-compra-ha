@@ -21,7 +21,7 @@ from .ha_bridge import BridgeState, BridgeConfig, bridge_target, BODY_LIMIT
 from .models import CategoryIn, SupermarketIn, ProductIn, PriceIn, ShoppingIn, ShoppingPatch, DishIn, MenuIn, IngredientSelection, MenuBatchIn, MenuShoppingIn, QuickShoppingIn, DuplicateWeekIn, ShoppingAdjustIn
 from .supervisor_discovery import SupervisorDiscovery, SupervisorTransport, INTERVAL, local_http_ready
 
-VERSION = "1.1.0"
+VERSION = "1.1.1b1"
 STATIC = Path(__file__).parent / "static"
 PRODUCT_SELECT = """SELECT p.*,c.name AS category_name,c.is_frozen,s.name AS supermarket_name
  FROM products p JOIN categories c ON p.category_id=c.id

@@ -158,7 +158,7 @@ def flow_fixture():
             self.unique_id = value
 
         def _abort_if_unique_id_configured(self):
-            assert not self.entries
+            assert all(entry.unique_id != self.unique_id for entry in self.entries)
 
         def async_update_and_abort(self, entry, **kwargs):
             changed = (entry.data != kwargs["data"] or entry.options != kwargs["options"]
@@ -205,6 +205,7 @@ def flow_fixture():
         "callback": lambda f: f, "DOMAIN": settings.DOMAIN, "normalize_settings": settings.normalize_settings,
         "async_get_clientsession": lambda hass: None, "BridgeClient": HealthClientFixture,
         "AuthenticationError": api.AuthenticationError, "BridgeError": api.BridgeError,
+        "normalize_url": api.normalize_url,
         "async_discover": discover_fixture,
         # Registry fixture checks actual validate(), but is not an HA registry.
         "er": SimpleNamespace(async_get=lambda hass: SimpleNamespace(async_get=lambda entity: None))}
@@ -231,13 +232,13 @@ async def test_automatic_pairing_no_credentials_form(flow_fixture, source):
         record = fixture.state.records[0]
         result = await fixture.flow.async_step_hassio(SimpleNamespace(config=record.config,
             name="Untrusted name " + KEY, slug=record.addon, uuid=record.uuid))
-    assert result["type"] == "create_entry" and fixture.flow.unique_id == "menu_compra"
+    assert result["type"] == "create_entry" and fixture.flow.unique_id == "menu_compra:local_menu_compra"
     assert result["data"]["api_key"] == KEY
     assert result["data"]["app_slug"] == "local_menu_compra"
     assert result["data"]["allowed_chats"] == []
     assert fixture.state.list_calls == 1
     assert fixture.state.health_calls == [("http://local-menu-compra:8099", KEY)]
-    assert result["title"] == "Menú y Compra"
+    assert result["title"] == "Menú y Compra (local_menu_compra)"
 
 
 @pytest.mark.anyio
@@ -316,10 +317,14 @@ async def test_different_installation_cannot_replace_existing_data(flow_fixture,
     record = announcement("012abcde_menu_compra")
     f.state.records = [record]
     result = await f.flow.async_step_user()
-    assert result["reason"] == "different_installation"
+    assert result["type"] == "create_entry"
+    assert result["data"]["app_slug"] == record.addon
+    assert result["data"]["allowed_chats"] == [] and result["data"]["telegram_event_entity"] == ""
     result = await f.flow.async_step_hassio(SimpleNamespace(config=record.config, slug=record.addon))
-    assert result["reason"] == "different_installation"
-    assert entry == before and not f.flow.updated and not f.state.health_calls
+    assert result["type"] == "create_entry"
+    assert entry == before and not f.flow.updated and not f.flow.reloaded
+    assert f.flow.unique_id == "menu_compra:" + record.addon
+    assert f.state.health_calls == [(record.config["base_url"], KEY)] * 2
 
 
 @pytest.mark.anyio
@@ -524,7 +529,7 @@ async def test_real_bridge_health_and_pairing_over_tcp_with_explicit_dns_fixture
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("version", ["0.6.0", "1.0.0", "1.1.0", "unsupported", None, [], {}])
+@pytest.mark.parametrize("version", ["0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1b2", "1.1.1", "2.0.0b1", "unsupported", None, [], {}])
 async def test_health_compatibility_over_real_tcp_version_fixture(version):
     """Explicit version-response fixture, not a historical backend instance."""
     import asyncio
@@ -545,7 +550,7 @@ async def test_health_compatibility_over_real_tcp_version_fixture(version):
         url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         async with aiohttp.ClientSession() as session:
             client = api.BridgeClient(session, url, KEY)
-            if version not in ("0.6.0", "1.0.0", "1.1.0"):
+            if version not in ("0.6.0", "1.0.0", "1.1.0", "1.1.1b1"):
                 with pytest.raises(api.BridgeError) as caught:
                     await client.health()
                 assert KEY not in str(caught.value) and "0.6.0" not in str(caught.value)
@@ -558,9 +563,10 @@ async def test_health_compatibility_over_real_tcp_version_fixture(version):
 
 def test_manifest_translations_and_pinned_core_source_contract():
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == "1.2.0"
+    assert manifest["version"] == "1.2.1b1"
     # Core 2026.11.1 config_entries.py:1648-1667 rejects all rediscovery
-    # BEFORE the handler if this flag is true. The flow enforces one DOMAIN ID.
+    # BEFORE the handler if this flag is true. IDs now scope each app origin;
+    # existing entries keep their legacy DOMAIN ID unchanged.
     assert manifest["single_config_entry"] is False
     assert manifest["after_dependencies"] == ["hassio", "telegram_bot"]
     assert not manifest.get("dependencies") and "discovery" not in manifest

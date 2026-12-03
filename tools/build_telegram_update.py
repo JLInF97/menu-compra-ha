@@ -1,4 +1,4 @@
-"""Empaqueta solo integración 1.1.1; conserva app 1.1.0 e históricos.
+"""Empaqueta solo la integración beta actual, sin sustituir paquetes históricos.
 
 Sustituye el empaquetador histórico 0.6.1 con el contrato actual de
 build_release.py: ZIP relativo a /config con blueprint, guías y licencia.
@@ -41,7 +41,7 @@ def main():
             verify_extracted_integration(target / 'custom_components/menu_compra', ROOT,
                                          args.evidence_dir / 'pytest-integration-update.xml')
     print(json.dumps({**result, 'integration_version': INTEGRATION_VERSION, 'app_version': APP_VERSION,
-                      'extracted_tests': args.verify, 'requires_app_update': False,
+                      'extracted_tests': args.verify, 'requires_app_update': True,
                       'real_home_assistant_tested': False}, ensure_ascii=False, indent=2))
 
 

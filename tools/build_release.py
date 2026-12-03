@@ -8,11 +8,11 @@ from io import BytesIO
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1b1"
 INTEGRATION_VERSION = json.loads((ROOT / "custom_components/menu_compra/manifest.json").read_text(encoding="utf-8"))["version"]
 # Compatibilidad: VERSION siempre identifica la integración, nunca la app.
 VERSION = INTEGRATION_VERSION
-INTEGRATION_DOCS = {"INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "LICENSE"}
+INTEGRATION_DOCS = {"INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "BETA.md", "LICENSE"}
 SOURCE_REQUIRED = ["hacs.json", "INSTALACION.md", ".github/workflows/hacs.yml",
                    "custom_components/menu_compra/brand/icon.png", "custom_components/menu_compra/brand/logo.png"]
 REQUIRED = [
@@ -53,7 +53,7 @@ def collect_files(root=ROOT):
         path = root / filename
         if path.exists():
             files.append(path)
-    for filename in ("INSTALACION.md", "hacs.json"):
+    for filename in ("INSTALACION.md", "hacs.json", "BETA.md"):
         path = root / filename
         if path.is_file() and not path.is_symlink():
             files.append(path)
@@ -191,7 +191,7 @@ def main():
     installer = build_archive(args.output_dir / f"menu-compra-ha-{APP_VERSION}-instalar.zip", addon_files)
     ha = build_archive(args.output_dir / f"menu-compra-ha-{INTEGRATION_VERSION}-integracion.zip", integration_files(files), kind="ha")
     print(json.dumps({"version": VERSION, "app_version": APP_VERSION, "integration_version": INTEGRATION_VERSION,
-                      "requires_app_update": False, "artifacts": [installer, ha, source]}, ensure_ascii=False, indent=2))
+                      "requires_app_update": True, "artifacts": [installer, ha, source]}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

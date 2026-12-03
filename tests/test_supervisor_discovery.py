@@ -66,7 +66,7 @@ def test_real_tcp_full_lifecycle_keys_disable_reenable_and_restart(tmp_path, cap
         fixture = app.state.supervisor_fixture
         token = client.post("/api/ha/token").json()["token"]
         assert client.get("/bridge/v1/health", headers={"Authorization": "Bearer " + token}).json() == {
-            "status": "ok", "version": "1.1.0"}
+            "status": "ok", "version": "1.1.1b1"}
         with fixture.lock:
             payload = next(iter(fixture.announcements.values()))
             assert payload == {"service": "menu_compra", "config": {

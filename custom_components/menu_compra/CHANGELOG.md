@@ -1,9 +1,14 @@
 # Cambios de la integración Menú y Compra
 
-## Sin publicar · Supermercado → Marca
+## 1.2.1b1 · BETA opt-in
 
-- Textos de selección y mensajes de Telegram/acciones actualizados de «supermercado» a «marca». Se conservan el protocolo, las claves de API, los datos y el comportamiento.
-- Desarrollo local pendiente de publicación; no hay una nueva versión en GitHub/HACS.
+- Textos de selección y mensajes de Telegram/acciones actualizados de «supermercado» a «marca». Es solo un cambio visible: se conservan protocolo, claves `supermarket*` de API/JSON, datos y comportamiento; no hay migración.
+- Entrega beta como GitHub Release `v1.2.1b1`, `prerelease: true`, `make_latest: false`; Marketplace/HACS descarga las fuentes del tag con `zip_release: false`. Estable 1.2.0/latest y `main` no cambian.
+- Opt-in en el dispositivo del repositorio de Marketplace: habilitar primero la entidad Pre-release y después encender el interruptor, instalar 1.2.1b1 y reiniciar Core **antes** de instalar la app Beta 1.1.1b1. No cambiar Core al canal beta.
+- Un único dominio `custom_components/menu_compra` atiende a estable y Beta: el código beta no está aislado de la entrada estable. La app Beta sí tiene identidad, datos, origen, clave y entrada propios. Mantener Beta sin chats; no asignar la misma entidad de bot y chats a ambas entradas simultáneamente.
+- Para salir, instalar explícitamente la última integración estable y reiniciar; apagar Pre-release no hace downgrade. Detener la app Beta antes de reactivar chats estables; no hay sincronización ni rollback automático de datos. [Guía beta](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md).
+- Entradas separadas por origen para que estable y Beta convivan: se conserva la entrada estable, su ID y sus opciones; nuevas entradas sin permisos Telegram y selección explícita si hay varias apps. Reconfigurar o renovar credenciales no permite sustituir silenciosamente el origen de una entrada.
+- Consulta la release y su CI para verificar la publicación concreta. No se certifica instalación en el HA del usuario; las notas históricas siguientes se conservan.
 
 ## 1.2.0 · Telegram nativo
 

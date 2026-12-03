@@ -1,6 +1,10 @@
 # Instalación y actualización de Menú y Compra
 
-**App 1.1.0 · Integración 1.2.0 · Home Assistant Core mínimo 2026.11.1 para la integración.**
+> **BETA opt-in en esta rama: app 1.1.1b1 · integración 1.2.1b1. Pendiente de validación y publicación.** Para probar, sigue **[BETA.md](BETA.md)**, no los pasos estables de abajo: copia Supervisor + exportación JSON estable → integración beta primero → reinicio de Core → instalar otra app marcada Beta desde `https://github.com/JLInF97/menu-compra-ha#beta` → restaurar una **copia** JSON solo en ella.
+>
+> Marketplace: **Dispositivos y servicios → Marketplace → dispositivo del repositorio → habilitar la entidad Pre-release y después encender su interruptor**; selecciona `v1.2.1b1`. No cambies el canal de Core. La integración beta afecta al único dominio Core, incluidas las entradas estables; solo la app tiene almacenamiento/identidad/bridge/entrada separados. Mantén Beta **sin chats**; no autorices la misma entidad y chats simultáneamente en estable y Beta. Para volver, instala explícitamente la integración estable y reinicia: apagar Pre-release no hace downgrade.
+
+**Guía estable que sigue: app 1.1.0 · integración 1.2.0 · Home Assistant Core mínimo 2026.11.1 para la integración.**
 
 Esta guía distingue la aplicación que guarda los datos del componente que la conecta con Home Assistant. La app se instala desde la **tienda de aplicaciones**; la integración se instala desde el **Marketplace**, sucesor integrado de HACS. Telegram es opcional y viene en la integración **1.2.0**, sin ZIP, blueprint ni automatización en el flujo normal.
 

@@ -20,12 +20,12 @@ def test_mit_is_included_in_both_distributed_components():
 def test_public_repository_metadata_and_documentation():
     repo = yaml.safe_load((ROOT / 'repository.yaml').read_text(encoding='utf-8'))
     url = repo['url']
-    assert repo['name'] == 'Menú y Compra' and url == 'https://github.com/JLInF97/menu-compra-ha'
+    assert repo['name'] == 'Menú y Compra (beta)' and url == 'https://github.com/JLInF97/menu-compra-ha#beta'
     config = yaml.safe_load((ROOT / 'menu_compra/config.yaml').read_text(encoding='utf-8'))
     assert config['url'] == url and config['slug'] == 'menu_compra'
     manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
-    assert manifest['documentation'] == url + '/blob/main/HA_TELEGRAM.md'
-    assert manifest['issue_tracker'] == url + '/issues' and manifest['codeowners'] == ['@JLInF97']
+    assert manifest['documentation'] == url.removesuffix('#beta') + '/blob/beta/HA_TELEGRAM.md'
+    assert manifest['issue_tracker'] == url.removesuffix('#beta') + '/issues' and manifest['codeowners'] == ['@JLInF97']
     assert json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['license'] == 'MIT'
 
 

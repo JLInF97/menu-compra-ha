@@ -15,9 +15,35 @@ from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, VERSION, ROOT
 def test_versions_are_independent_and_manifest_is_authoritative():
     manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
     app = yaml.safe_load((ROOT / 'menu_compra/config.yaml').read_text(encoding='utf-8'))
-    assert APP_VERSION == app['version'] == '1.1.0'
-    assert VERSION == INTEGRATION_VERSION == manifest['version'] == '1.2.0'
+    assert APP_VERSION == app['version'] == '1.1.1b1'
+    assert VERSION == INTEGRATION_VERSION == manifest['version'] == '1.2.1b1'
     assert APP_VERSION != INTEGRATION_VERSION
+
+
+def test_beta_guide_is_collected_for_sources_and_manual_integration_when_present(tmp_path):
+    guide = tmp_path / 'BETA.md'
+    guide.write_text('# Beta\n', encoding='utf-8')
+    files = collect_files(tmp_path)
+    assert guide in files and guide in integration_files(files, root=tmp_path)
+
+
+def test_builder_reports_beta_versions_requires_app_update_and_separate_packages(tmp_path, monkeypatch, capsys):
+    from tools import build_release
+    monkeypatch.setattr(sys, 'argv', ['build_release.py', '--output-dir', str(tmp_path)])
+    build_release.main()
+    report = json.loads(capsys.readouterr().out)
+    assert report['app_version'] == '1.1.1b1'
+    assert report['integration_version'] == report['version'] == '1.2.1b1'
+    assert report['requires_app_update'] is True
+    assert {Path(item['archive']).name for item in report['artifacts']} == {
+        'menu-compra-ha-1.1.1b1-instalar.zip', 'menu-compra-ha-1.2.1b1-integracion.zip',
+        'menu-compra-ha-1.2.1b1.zip',
+    }
+    if (ROOT / 'BETA.md').is_file():
+        for name, member in [('menu-compra-ha-1.2.1b1.zip', 'menu-compra-ha/BETA.md'),
+                             ('menu-compra-ha-1.2.1b1-integracion.zip', 'BETA.md')]:
+            with zipfile.ZipFile(tmp_path / name) as archive:
+                assert archive.read(member) == (ROOT / 'BETA.md').read_bytes()
 
 
 def test_source_package_contains_hacs_guides_workflow_and_brand(tmp_path):
@@ -48,7 +74,7 @@ def test_manual_integration_package_contains_only_config_relative_component_and_
         assert {'INSTALACION.md', 'HA_TELEGRAM.md', 'ENLACE_AUTOMATICO.md', 'LICENSE',
                 'blueprints/automation/menu_compra/telegram.yaml'} <= names
         assert all(name.startswith(('custom_components/menu_compra/', 'blueprints/automation/menu_compra/'))
-                   or name in {'INSTALACION.md', 'HA_TELEGRAM.md', 'ENLACE_AUTOMATICO.md', 'LICENSE'} for name in names)
+                   or name in {'INSTALACION.md', 'HA_TELEGRAM.md', 'ENLACE_AUTOMATICO.md', 'BETA.md', 'LICENSE'} for name in names)
         assert 'hacs.json' not in names and 'api.py' not in names
         assert 'menu_compra/config.yaml' not in names
 
@@ -60,7 +86,7 @@ def test_telegram_compatibility_command_uses_current_builder_without_app_output(
     report = json.loads(capsys.readouterr().out)
     assert report['integration_version'] == INTEGRATION_VERSION
     assert report['app_version'] == APP_VERSION
-    assert report['requires_app_update'] is False
+    assert report['requires_app_update'] is True  # Esta beta incluye los textos de la app.
     assert report['real_home_assistant_tested'] is False
     assert {p.name for p in tmp_path.iterdir()} == {f'menu-compra-ha-{INTEGRATION_VERSION}-integracion.zip'}
     canonical = tmp_path / 'canonical.zip'

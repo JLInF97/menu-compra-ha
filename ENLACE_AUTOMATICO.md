@@ -1,6 +1,12 @@
 # Enlace automático con Home Assistant
 
-**App 1.1.0 · Integración 1.2.0 · Core 2026.11.1 o posterior.**
+> **BETA opt-in: app 1.1.1b1 · integración 1.2.1b1. Pendiente de validación y publicación.** [Procedimiento beta](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md): copia Supervisor + JSON estable, integración beta primero y reinicio de Core; después nueva app marcada Beta desde `https://github.com/JLInF97/menu-compra-ha#beta` y restauración de una **copia** JSON solo en ella.
+>
+> El sufijo `#beta` crea otra identidad Supervisor: `/data`, base, origen, clave bridge y entrada propios, **sin URL/clave manuales en el flujo normal**. No reutilices el origen ni la clave estable ni fuerces su entrada a apuntar a Beta. La integración beta actualiza el **único dominio Core** y afecta a ambas entradas: no es un segundo componente aislado. **Beta sin chats**; nunca la misma entidad de bot/chats activos en ambas entradas. Pausa solo Telegram estable desde opciones o usa otro chat de prueba. No hay DB compartida, sincronización ni migración por el cambio visible a «Marca»; se conservan claves `supermarket*`.
+>
+> Para salir, exporta Beta si quieres conservar cambios y detén la app Beta antes de reactivar chats estables. Instala explícitamente la última integración estable y reinicia Core: apagar Pre-release no hace downgrade ni rollback de datos. No cambies Core a beta ni borres entradas, datos o automatizaciones para cambiar de canal.
+
+**Referencia estable para los pasos siguientes: app 1.1.0 · integración 1.2.0 · Core 2026.11.1 o posterior.**
 
 En Home Assistant OS con Supervisor, **no tienes que escribir una URL ni copiar una clave** para conectar Menú y Compra. La app anuncia su identidad real y el componente personalizado crea o actualiza la entrada. Menú, compra y catálogo permanecen en una única base de datos de la app; la integración no crea otra copia.
 

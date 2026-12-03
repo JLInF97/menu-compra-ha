@@ -1152,7 +1152,7 @@
     const section = h('section', { className: 'settings-section ha-connection', 'aria-labelledby': 'ha-connection-title' },
       h('h3', { id: 'ha-connection-title' }, 'Conectar con Home Assistant'),
       h('p', {}, 'En Home Assistant con Supervisor, el enlace se anuncia automáticamente, sin escribir una URL ni copiar una clave.'),
-      h('p', {}, 'Instala o actualiza una vez el componente personalizado Menú y Compra a la versión 1.1.0 y reinicia Home Assistant Core. Después, revisa la integración en Ajustes → Dispositivos y servicios de Home Assistant.')
+      h('p', {}, 'Para esta app beta, instala el componente personalizado Menú y Compra 1.2.1b1 desde el canal Pre-release de Marketplace y reinicia Home Assistant Core. Después, revisa la conexión de esta instalación en Ajustes → Dispositivos y servicios de Home Assistant.')
     );
     const status = h('p', { role: 'status', 'aria-live': 'polite' }, 'Consultando conexión…');
     const errorBox = h('div', { className: 'alert', role: 'alert', hidden: true, tabindex: '-1' });

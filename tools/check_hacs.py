@@ -59,8 +59,12 @@ def check(root: Path = ROOT) -> dict:
             raise ValueError(f"manifest.json: falta {name}")
     if manifest["domain"] != DOMAIN or manifest["name"] != hacs["name"]:
         raise ValueError("manifest.json: identidad distinta de hacs.json")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]):
-        raise ValueError("manifest.json: version debe ser una versión estable x.y.z")
+    # Standalone: hacs.yml ejecuta este archivo sin instalar dependencias.
+    # Subconjunto canónico PEP 440: x.y.z o x.y.z{a,b,rc}N; sin dev/local/post.
+    number = r"(?:0|[1-9][0-9]*)"
+    version_pattern = rf"{number}\.{number}\.{number}(?:(?:a|b|rc){number})?"
+    if not isinstance(manifest["version"], str) or not re.fullmatch(version_pattern, manifest["version"]):
+        raise ValueError("manifest.json: version debe ser x.y.z estable o prerelease PEP 440")
     if manifest.get("config_flow") is not True:
         raise ValueError("La integración debe conservar config_flow")
     if not isinstance(manifest["codeowners"], list) or not all(

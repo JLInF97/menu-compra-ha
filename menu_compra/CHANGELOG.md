@@ -1,9 +1,11 @@
 # Registro de cambios
 
-## Sin publicar · Supermercado → Marca
+## 1.1.1b1 · BETA opt-in
 
-- Cambio de nombre visible de «Supermercado» a «Marca» en catálogo, filtros, editores, gestores, historial y mensajes. Sin cambios de funcionamiento, tablas, campos de API, formato JSON ni datos existentes.
-- Desarrollo local pendiente de publicación; las versiones publicadas no se modifican.
+- Cambio de nombre visible de «Supermercado» a «Marca» en catálogo, filtros, editores, gestores, historial y mensajes. Sin migración, cambios de funcionamiento, tablas, claves `supermarket*` de API/JSON ni datos existentes; SQLite 4, JSON 3 y bridge v1 se conservan.
+- Canal Supervisor `https://github.com/JLInF97/menu-compra-ha#beta`, con repositorio/app marcados Beta. Es otra instalación: identidad, `/data`, origen, clave bridge y entrada propios; no comparte base ni sincroniza datos con la app estable 1.1.0.
+- [Prueba segura y vuelta a estable](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md): copia Supervisor + JSON estable, integración 1.2.1b1 primero, reinicio de Core y nueva app Beta; restaurar solo una copia JSON en Beta. Sin chats por defecto; no duplicar entidad de bot/chats entre entradas. La integración beta no está aislada: actualiza un único dominio Core para ambas.
+- Consulta la release y su CI para verificar la publicación concreta. No se certifica instalación en el HA del usuario. `main`, latest y las entregas estables/históricas permanecen intactos.
 
 ## 1.1.0 — enlace automático con Home Assistant
 

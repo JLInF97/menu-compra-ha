@@ -1,10 +1,14 @@
-# Menú y Compra para Home Assistant
+# Menú y Compra para Home Assistant · BETA opt-in
+
+> **Rama `beta`: app 1.1.1b1 e integración 1.2.1b1. Canal de pruebas voluntario; consulta la release y su CI.** Sigue **[BETA.md](BETA.md)**: copia Supervisor + JSON → integración beta primero → reinicio de Core → nueva app desde `https://github.com/JLInF97/menu-compra-ha#beta` → restaurar una copia JSON solo en Beta. No cambies Core a beta.
+>
+> La app Beta tiene identidad, `/data`, origen, clave y entrada propios; la integración beta actualiza un único dominio Core y afecta también a la entrada estable. **Beta SIN chats por defecto**: no autorices la misma entidad de bot y chats en ambas entradas simultáneamente. No hay DB compartida, sincronización ni rollback automático de datos. Para salir, instala explícitamente la integración estable y reinicia: apagar Pre-release no hace downgrade. **`main`/latest estables permanecen en app 1.1.0 e integración 1.2.0.**
 
 <img src="menu_compra/icon.png" alt="Icono de Menú y Compra" width="96" height="96">
 
 Menú semanal, lista de la compra compartida y catálogo con precios por marca, en castellano. Los datos se guardan en tu Home Assistant OS, en una única base SQLite; sin cuentas propias de la app ni servicios de IA.
 
-## Dos piezas, dos lugares de instalación
+## Referencia del canal estable: dos piezas
 
 | Pieza | Versión | Dónde se instala | Para qué sirve |
 | --- | --- | --- | --- |
@@ -13,7 +17,7 @@ Menú semanal, lista de la compra compartida y catálogo con precios por marca, 
 
 El Marketplace es el sucesor integrado de HACS desde Core 2026.11: **no hay que instalar el antiguo HACS**. Este proyecto se añade mediante su URL; no se presenta como aprobado ni incluido en el catálogo global. El Marketplace instala solo `custom_components/menu_compra`, **no instala la app**. Telegram ya viene integrado: no requiere ZIP, blueprint ni automatización.
 
-## Empezar: instalación nueva
+## Empezar en estable: instalación nueva
 
 Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. Para la integración, **Core 2026.11.1 o posterior**.
 
@@ -33,6 +37,7 @@ Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. P
 
 | Guía | Contenido |
 | --- | --- |
+| [BETA.md](BETA.md) | Opt-in app 1.1.1b1/integración 1.2.1b1, aislamiento, copias, Telegram y vuelta explícita a estable. Consulta la release y su CI. |
 | [INSTALACION.md](INSTALACION.md) | Instalación nueva, adopción por Marketplace, actualizaciones, migración local/repositorio, ZIP y recuperación. |
 | [Guía de uso y copias](menu_compra/DOCS.md) | Funciones de la interfaz, datos compartidos, persistencia y restauración. |
 | [Home Assistant y Telegram](HA_TELEGRAM.md) | Telegram nativo, chats, comandos, acciones y seguridad; anexo histórico del blueprint. |

@@ -1,19 +1,28 @@
-# Menú y Compra
+# Menú y Compra · BETA 1.1.1b1
 
-**App 1.1.0 para Home Assistant OS.** Menú semanal, compra compartida y precios por marca, en castellano. Se abre por **Ingress**, sin publicar puertos ni crear otra cuenta.
+**Canal BETA opt-in · App 1.1.1b1 · Integración 1.2.1b1 · Pendiente de validación y publicación.** Menú semanal, compra compartida y precios por marca, en castellano. Se abre por **Ingress**, sin publicar puertos ni crear otra cuenta.
 
-## Instalar: app e integración son piezas distintas
+**[BETA.md: guía completa, copias, Telegram y vuelta a estable](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md)**. Este enlace es absoluto para funcionar también desde el ZIP de la app. Las estables **app 1.1.0/integración 1.2.0** siguen en `main`/latest, sin modificar sus entregas históricas. No cambies Home Assistant Core al canal beta.
+
+## Instalar la beta: integración primero, nueva app después
 
 | Pieza | Versión | Instalación |
 | --- | --- | --- |
-| **App** | **1.1.0** | Tienda de aplicaciones, repositorio `https://github.com/JLInF97/menu-compra-ha`, o esta carpeta completa como app local. |
-| **Integración HA**, opcional para la interfaz web | **1.2.0** | **Ajustes → Marketplace → Añadir desde enlace**, misma URL, tipo **Integración**; después **reinicia Core**. Requiere Core 2026.11.1 o posterior. |
+| **Integración HA beta** | **1.2.1b1** | Marketplace: repositorio `https://github.com/JLInF97/menu-compra-ha`, tipo **Integración**, release prerelease `v1.2.1b1`; después **reinicia Core**. Requiere Core 2026.11.1 o posterior. |
+| **App Beta** | **1.1.1b1** | Tienda de apps: repositorio `https://github.com/JLInF97/menu-compra-ha#beta`, instalar como **otra app**, marcada Beta. |
 
-En una instalación nueva, inicia primero la app y después instala la integración y reinicia Core. La app 1.1.0 enlaza automáticamente bajo Supervisor, **sin URL ni clave que rellenar**. Marketplace es el sucesor integrado de HACS: no instales el HACS antiguo en Core 2026.11. El repositorio se añade por URL, no se presenta como incluido ni aprobado en el catálogo global.
+1. Crea una **copia Supervisor/HA** con la app estable y la configuración de la integración, y **exporta JSON de la estable**. Conserva el original fuera de HA y usa una copia para probar.
+2. **Primero instala la integración beta**. En **Ajustes → Dispositivos y servicios → Marketplace → dispositivo del repositorio**, **habilita la entidad Pre-release** (deshabilitada por defecto) y **después enciende su interruptor**. Selecciona **1.2.1b1** y **reinicia Core**. Marketplace es el sucesor integrado de HACS: no instales el HACS antiguo en Core actual. La entrega prevista usa `prerelease: true`, `make_latest: false`; descarga las fuentes del tag `v1.2.1b1` con `zip_release: false`, no el ZIP manual.
+3. **Después añade el repositorio de apps terminado en `#beta`**, instala e inicia la nueva app marcada Beta y restaura **solo en ella una COPIA del JSON estable**. No actualices ni desinstales la estable. Verifica los datos en Ingress.
+4. Comprueba el bridge y la **entrada propios de Beta**, seleccionando explícitamente la instalación si se solicita. El enlace normal bajo Supervisor es automático, **sin URL ni clave que rellenar**; no reutilices las de la estable. Confirma una lectura con el `config_entry_id` Beta.
 
-Marketplace instala solo `custom_components/menu_compra`: **no descarga la app**. Telegram es opcional y viene integrado, sin ZIP, blueprint ni automatización: en **Menú y Compra → Configurar → Telegram**, elige la entidad de eventos de tu bot HA existente y autoriza los IDs de chats. La escucha se activa al guardar; vaciar los campos la desactiva. No se crea otro bot ni otro receptor, ni se autorizan grupos automáticamente. Telegram Bot también debe permitir esos chats; autorizar un grupo permite comandos a todos sus miembros.
+**La app Beta tiene identidad, `/data`, base de datos, origen y clave propios**. No comparte base ni sincroniza cambios con la estable. La integración beta, en cambio, actualiza el **único dominio `custom_components/menu_compra` de Core y afecta también a la entrada estable**: no es un segundo componente aislado. Marketplace no instala la app ni implica aprobación en el catálogo global.
 
-**[Guía de instalación y actualización](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md)** · [Enlace automático](https://github.com/JLInF97/menu-compra-ha/blob/main/ENLACE_AUTOMATICO.md) · [Telegram y acciones](https://github.com/JLInF97/menu-compra-ha/blob/main/HA_TELEGRAM.md).
+**Beta SIN chats por defecto.** No asignes la misma entidad de bot y los mismos chats a estable y Beta simultáneamente: podrían escribir ambas. Si pruebas Telegram, pausa **solo Telegram estable desde Configurar → Telegram**, guardando sus opciones y vaciando campos, o usa otro chat de prueba. No borres automatizaciones ajenas ni crees otro receptor. Telegram Bot también debe permitir el chat; un grupo autoriza a todos sus miembros. No necesita ZIP, blueprint ni automatización nueva.
+
+**Para volver a estable:** exporta Beta si quieres guardar cambios, desactiva su Telegram y **detén Beta antes de reactivar chats estables**. Apaga Pre-release e **instala explícitamente la última integración estable** (base: **1.2.0**) y **reinicia Core**: apagar el interruptor no hace downgrade. La app estable 1.1.0 conserva sus datos, **sin los cambios de las pruebas**; no hay rollback automático ni fusión de datos.
+
+**[Guía beta](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md)** · [Instalación estable](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md) · [Enlace automático beta](https://github.com/JLInF97/menu-compra-ha/blob/beta/ENLACE_AUTOMATICO.md) · [Telegram y acciones beta](https://github.com/JLInF97/menu-compra-ha/blob/beta/HA_TELEGRAM.md).
 
 ## Funciones
 
@@ -35,7 +44,9 @@ Marketplace instala solo `custom_components/menu_compra`: **no descarga la app**
 
 Los datos se guardan en SQLite en `/data/menu_compra.sqlite3`. No hay productos ni precios de ejemplo: introduce tus datos reales. No utiliza servicios externos durante su funcionamiento normal; la instalación sí necesita descargar la imagen base y las dependencias.
 
-## Si usas este ZIP como app local
+## Referencia estable: ZIP local y actualizaciones (no es el opt-in beta)
+
+Los pasos siguientes son para la **app estable 1.1.0**, no para instalar Beta sobre ella. No copies el código beta en la carpeta local estable ni esperes convertir su identidad o compartir `/data`. Para probar Beta usa el repositorio `#beta` y la guía anterior.
 
 Usa **`menu-compra-ha-1.1.0-instalar.zip`** y copia **`menu_compra/` completa** a `/local_apps/menu_compra/` (Samba `local_apps`), o al antiguo `/addons/menu_compra/` (`addons`) si es el directorio que expone tu instalación. No la copies a `/config`, no copies solo `app/` y no dupliques ambas rutas. **`Dockerfile` y `config.yaml` deben estar juntos**; `run.sh` conserva finales LF.
 
@@ -43,7 +54,7 @@ En **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Buscar/Compro
 
 Para el componente HA, la alternativa manual a Marketplace es **`menu-compra-ha-1.2.0-integracion.zip`**, no el ZIP de la app. [Rutas y pasos de ambos ZIP](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#alternativa-manual-con-zip).
 
-## Actualizaciones y datos existentes
+### Actualizaciones estables y datos existentes
 
 - **Ya usas app 1.1.0:** no necesita actualización; instala/actualiza únicamente la integración 1.2.0 y reinicia Core.
 - **Desde 1.0.0:** haz copias; primero integración 1.2.0, después reinicio de Core y finalmente la misma app a 1.1.0. No desinstales, no cambies su slug ni borres `/data`, claves, entrada o automatización.
@@ -55,8 +66,10 @@ Una app nueva activa el enlace al arrancar bajo Supervisor. Una actualización c
 
 ## Compatibilidad y límites
 
+En esta beta, «Supermercado» pasa a llamarse **Marca** solo en los textos visibles: sin migración ni cambios de datos/API, se conservan las claves `supermarket*` (como `supermarkets`, `supermarket_id`, `supermarket_name`), SQLite 4, JSON 3 y bridge v1. La publicación y validación de 1.1.1b1/1.2.1b1 siguen pendientes; la CI histórica no las acredita.
+
 Empaquetada para `amd64` y `aarch64`, con `python:3.12-slim`. Acceso web por Ingress; descubrimiento Supervisor sin permisos ampliados `hassio_api`/`homeassistant_api`, red del anfitrión ni puertos publicados. `panel_admin: false` permite mostrar el panel a usuarios no administradores; todos comparten y pueden modificar los mismos datos, incluidas las restauraciones.
 
 La versión 0.2.0 corrigió el ZIP 0.1.0 que omitía `Dockerfile`; no hace falta reparar Supervisor por ese defecto de empaquetado. La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica, no una CI nueva de 1.2.0 ni una validación en Core/Supervisor/Telegram real. La confirmación manual histórica de 1.0.0 no verifica el enlace automático ni hardware aarch64. [Comprobaciones y límites](https://github.com/JLInF97/menu-compra-ha/blob/main/menu_compra/DOCS.md#comprobaciones-y-límites).
 
-[Guía de uso y copias](https://github.com/JLInF97/menu-compra-ha/blob/main/menu_compra/DOCS.md) · [Repositorio](https://github.com/JLInF97/menu-compra-ha) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](https://github.com/JLInF97/menu-compra-ha/blob/main/LICENSE).
+[Guía de uso y copias](https://github.com/JLInF97/menu-compra-ha/blob/beta/menu_compra/DOCS.md) · [Repositorio](https://github.com/JLInF97/menu-compra-ha) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](https://github.com/JLInF97/menu-compra-ha/blob/main/LICENSE).

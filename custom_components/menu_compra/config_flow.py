@@ -8,7 +8,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import entity_registry as er, selector
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 
-from .api import AuthenticationError, BridgeClient, BridgeError, DEFAULT_URL
+from .api import AuthenticationError, BridgeClient, BridgeError, DEFAULT_URL, normalize_url
 
 from .discovery import (
     DiscoveryError, DiscoveryUnavailable, async_discover, entry_update,
@@ -59,6 +59,8 @@ async def validate(hass, data, previous=None):
 
 async def _checked(hass, user_input, current):
     try:
+        if current and not _same_connection_origin(user_input, current):
+            return None, {"base": "different_installation"}
         return await validate(hass, user_input, current), {}
     except AuthenticationError:
         return None, {"base": "invalid_auth"}
@@ -66,6 +68,47 @@ async def _checked(hass, user_input, current):
         return None, {"base": "cannot_connect"}
     except ValueError:
         return None, {"base": "invalid_settings"}
+
+
+def _same_connection_origin(candidate, current):
+    """Editing credentials/options is never permission to move an installation."""
+    origin = candidate.get("base_url", current.get("base_url", DEFAULT_URL))
+    if normalize_url(origin) != normalize_url(current.get("base_url", DEFAULT_URL)):
+        return False
+    if current.get("app_slug"):
+        # Managed origins stay canonical, even when a manual form is submitted.
+        try:
+            parse_discovery(DOMAIN, current["app_slug"], {
+                "base_url": origin, "api_key": current["api_key"],
+                "protocol_version": current.get("protocol_version", 1)})
+        except DiscoveryError:
+            return False
+    return True
+
+
+def _entry_origin_matches(entry, base_url):
+    """Check stored data as well as an older options connection override."""
+    current = {**entry.data, **entry.options}
+    try:
+        return (normalize_url(current.get("base_url", "")) == base_url
+                and normalize_url(entry.data.get("base_url", "")) == base_url)
+    except (ValueError, AttributeError):
+        return False
+
+
+def _origin_entries(entries, base_url):
+    """Any data/options reference reserves an origin, including inconsistent entries."""
+    found = []
+    for entry in entries:
+        for values in (entry.data, entry.options):
+            try:
+                same = normalize_url(values.get("base_url", "")) == base_url
+            except (ValueError, AttributeError):
+                same = False
+            if same:
+                found.append(entry)
+                break
+    return found
 
 
 class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -81,8 +124,6 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="invalid_discovery")
         if apps:
             return await self._async_choose(apps)
-        if self._async_current_entries():
-            return self.async_abort(reason="single_instance_allowed")
         return self.async_show_menu(step_id="user", menu_options=["automatic", "manual"])
 
     async def async_step_hassio(self, discovery_info: HassioServiceInfo):
@@ -91,8 +132,6 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             app = parse_discovery(DOMAIN, discovery_info.slug, discovery_info.config)
         except DiscoveryError:
             return self.async_abort(reason="invalid_discovery")
-        if self._async_current_entries():
-            return await self._async_pair(app)
         try:
             apps = await async_discover(self.hass)
         except DiscoveryUnavailable:
@@ -122,12 +161,6 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self._async_choose(apps)
 
     async def _async_choose(self, apps):
-        entries = self._async_current_entries()
-        if entries:
-            matching = [app for app in apps if matches_entry(app, entries[0])]
-            if not matching:
-                return self.async_abort(reason="different_installation")
-            apps = matching
         if len(apps) == 1:
             return await self._async_pair(apps[0])
         self._discovered_apps = apps
@@ -154,40 +187,72 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors = {"base": "invalid_selection"}
         return self.async_show_form(step_id="select_app", data_schema=discovery_schema(apps), errors=errors)
 
-    async def _async_pair(self, app):
+    def _pair_target(self, app):
         entries = self._async_current_entries()
-        if entries and not matches_entry(app, entries[0]):
+        matching = [entry for entry in entries if matches_entry(app, entry)]
+        if len(matching) > 1:
+            raise DiscoveryError("Entradas ambiguas")
+        target = matching[0] if matching else None
+        origins = _origin_entries(entries, app.base_url)
+        if ((target is not None and not _entry_origin_matches(target, app.base_url))
+                or any(entry is not target for entry in origins)):
+            raise DiscoveryError("Origen contradictorio")
+        return target
+
+    async def _async_pair(self, app, *, expected_entry=None):
+        try:
+            target = self._pair_target(app)
+        except DiscoveryError:
+            return self.async_abort(reason="invalid_discovery")
+        if expected_entry is not None and target is not expected_entry:
             return self.async_abort(reason="different_installation")
         try:
-            await BridgeClient(async_get_clientsession(self.hass), app.base_url, app.api_key).health()
+            health = await BridgeClient(async_get_clientsession(self.hass), app.base_url, app.api_key).health()
         except AuthenticationError:
             return self._automatic_form("invalid_auth")
         except BridgeError:
             return self._automatic_form("cannot_connect")
-        # Health yielded; recheck the single-entry invariant before writing.
-        entries = self._async_current_entries()
-        if entries:
-            entry = entries[0]
+        # Health and unique-ID registration yield. Re-read all entries after
+        # each, never write through a cached first-entry or replace another app.
+        for reserve_id in (False, True):
             try:
-                data, options = entry_update(app, entry)
+                entry = self._pair_target(app)
             except DiscoveryError:
+                return self.async_abort(reason="invalid_discovery")
+            if target is not None and entry is not target:
                 return self.async_abort(reason="different_installation")
-            return self._finish_update(entry, data, options, reason="automatic_updated")
-        await self.async_set_unique_id(DOMAIN)
+            if entry is not None:
+                data, options = entry_update(app, entry)
+                return self._finish_update(entry, data, options, reason="automatic_updated")
+            if not reserve_id:
+                await self.async_set_unique_id(f"{DOMAIN}:{app.slug}")
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(title="Menú y Compra", data={
+        label = "Menú y Compra Beta" if health.get("version") == "1.1.1b1" else "Menú y Compra"
+        return self.async_create_entry(title=f"{label} ({app.slug})", data={
             **app.connection(), "telegram_event_entity": "", "allowed_chats": []})
 
     async def async_step_manual(self, user_input=None):
-        if self._async_current_entries():
-            return self.async_abort(reason="single_instance_allowed")
         errors = {}
         if user_input is not None:
+            try:
+                origin = normalize_url(user_input.get("base_url", DEFAULT_URL))
+            except (ValueError, AttributeError):
+                return self.async_show_form(step_id="manual", data_schema=form_schema({}, initial=True),
+                    errors={"base": "invalid_settings"})
+            if _origin_entries(self._async_current_entries(), origin):
+                return self.async_abort(reason="already_configured")
             data, errors = await _checked(self.hass, user_input, {})
             if data is not None:
-                await self.async_set_unique_id(DOMAIN)
+                if _origin_entries(self._async_current_entries(), origin):
+                    return self.async_abort(reason="already_configured")
+                # Only a one-way digest of the validated, credential-free URL
+                # enters the ID; neither keys nor URLs become display labels.
+                from hashlib import sha256
+                await self.async_set_unique_id(f"{DOMAIN}:manual:{sha256(origin.encode()).hexdigest()}")
+                if _origin_entries(self._async_current_entries(), origin):
+                    return self.async_abort(reason="already_configured")
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title="Menú y Compra", data=data)
+                return self.async_create_entry(title="Menú y Compra (manual)", data=data)
         return self.async_show_form(step_id="manual", data_schema=form_schema({}, initial=True), errors=errors)
 
     async def _async_refresh_managed(self, entry):
@@ -200,16 +265,24 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         app = next((app for app in apps if matches_entry(app, entry)), None)
         if app is None:
             return self._automatic_form("no_discoveries")
-        return await self._async_pair(app)
+        return await self._async_pair(app, expected_entry=entry)
 
     async def async_step_reconfigure(self, user_input=None):
         entry = self._get_reconfigure_entry()
         if entry.data.get("app_slug") or entry.options.get("app_slug"):
+            if user_input is not None and not self._managed_input_same_origin(entry, user_input):
+                return self.async_abort(reason="different_installation")
             return await self._async_refresh_managed(entry)
         return await self._async_manual_update(entry, "reconfigure", user_input)
 
+    def _managed_input_same_origin(self, entry, user_input):
+        try:
+            return _same_connection_origin(user_input, {**entry.data, **entry.options})
+        except (ValueError, AttributeError):
+            return False
+
     def _finish_update(self, entry, data, options, *, reason=None):
-        kwargs = {"data": data, "options": options, "unique_id": DOMAIN}
+        kwargs = {"data": data, "options": options, "unique_id": entry.unique_id}
         if reason is not None:
             kwargs["reason"] = reason
         # Loaded entries already have our reload listener. Failed setup/reauth
@@ -225,6 +298,8 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data, errors = await _checked(self.hass, user_input, current)
             if data is not None:
+                if not _same_connection_origin(data, {**entry.data, **entry.options}):
+                    return self.async_abort(reason="different_installation")
                 return self._finish_update(entry, {**entry.data, **data},
                     {**entry.options, **data})
         return self.async_show_form(step_id=step_id, data_schema=form_schema(current), errors=errors)
@@ -235,6 +310,8 @@ class MenuCompraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(self, user_input=None):
         entry = self._get_reauth_entry()
         if entry.data.get("app_slug") or entry.options.get("app_slug"):
+            if user_input is not None and not self._managed_input_same_origin(entry, user_input):
+                return self.async_abort(reason="different_installation")
             return await self._async_refresh_managed(entry)
         return await self._async_manual_update(entry, "reauth_confirm", user_input)
 
@@ -254,19 +331,22 @@ class MenuCompraOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             data, errors = await _checked(self.hass, user_input, current)
             if data is not None:
-                return self.async_create_entry(title="", data={**self.config_entry.options,
-                    "telegram_event_entity": data["telegram_event_entity"],
-                    "allowed_chats": data["allowed_chats"]})
+                if not _same_connection_origin(data, {**self.config_entry.data, **self.config_entry.options}):
+                    errors = {"base": "different_installation"}
+                else:
+                    return self.async_create_entry(title="", data={**self.config_entry.options,
+                        "telegram_event_entity": data["telegram_event_entity"],
+                        "allowed_chats": data["allowed_chats"]})
         return self.async_show_form(step_id="telegram", data_schema=telegram_schema(current), errors=errors)
 
     async def async_step_advanced(self, user_input=None):
         current = {**self.config_entry.data, **self.config_entry.options}
         errors = {}
         if user_input is not None:
-            if current.get("app_slug") and user_input.get("base_url", current["base_url"]) != current["base_url"]:
-                errors = {"base": "different_installation"}
-            else:
-                data, errors = await _checked(self.hass, user_input, current)
-                if data is not None:
+            data, errors = await _checked(self.hass, user_input, current)
+            if data is not None:
+                if not _same_connection_origin(data, {**self.config_entry.data, **self.config_entry.options}):
+                    errors = {"base": "different_installation"}
+                else:
                     return self.async_create_entry(title="", data={**self.config_entry.options, **data})
         return self.async_show_form(step_id="advanced", data_schema=form_schema(current), errors=errors)

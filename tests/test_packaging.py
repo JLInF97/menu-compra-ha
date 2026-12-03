@@ -50,13 +50,13 @@ def test_builder_refuses_historical_destinations_before_writing(tmp_path, folder
     assert not (tmp_path / folder).exists()
 
 
-def test_installer_cannot_silently_bump_stable_app_version(tmp_path):
+def test_installer_cannot_silently_change_beta_app_version(tmp_path):
     output = tmp_path / 'wrong-app.zip'
     with zipfile.ZipFile(output, 'w') as archive:
         for relative in REQUIRED:
             contents = (ROOT / relative).read_bytes()
             if relative == 'menu_compra/config.yaml':
-                contents = contents.replace(b'1.1.0', b'1.1.1')
+                contents = contents.replace(b'1.1.1b1', b'1.1.1b2')
             archive.writestr(relative, contents)
     with pytest.raises(ValueError, match='Versión de app incorrecta'):
         validate_archive(output)

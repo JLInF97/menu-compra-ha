@@ -39,20 +39,35 @@ async def run(component_dir: Path) -> dict:
     from _menu_compra_real_core_probe.telegram import event_payload
 
     key = 'explicit-probe-fixture-' + 'x' * 43
+    stable_key = 'explicit-stable-probe-fixture-' + 'y' * 43
     checks = []
     sends = []
     server = web.Application()
 
+    def origin(request):
+        is_stable = request.transport.get_extra_info('sockname')[1] == stable_port
+        assert request.headers.get('Authorization') == 'Bearer ' + (stable_key if is_stable else key)
+        return 'stable' if is_stable else 'beta'
+
     async def health(request):
-        assert request.headers.get('Authorization') == 'Bearer ' + key
-        return web.json_response({'status': 'ok', 'version': '1.1.0'})
+        return web.json_response({'status': 'ok', 'version': '1.1.0' if origin(request) == 'stable' else '1.1.1b1'})
+
+    async def shopping(request):
+        # Frontera HTTP explícita, no se presenta como backend/SQLite real.
+        return web.json_response({'probe_origin_fixture': origin(request), 'groups': [], 'count': 0})
 
     server.router.add_get('/bridge/v1/health', health)
+    server.router.add_get('/bridge/v1/shopping', shopping)
     runner = web.AppRunner(server, access_log=None)
     await runner.setup()
     site = web.TCPSite(runner, '127.0.0.1', 0)
     await site.start()
     port = site._server.sockets[0].getsockname()[1]
+    stable_site = web.TCPSite(runner, '127.0.0.1', 0)
+    await stable_site.start()
+    stable_sockets = getattr(stable_site._server, 'sockets', None)
+    assert stable_sockets
+    stable_port = stable_sockets[0].getsockname()[1]
     with tempfile.TemporaryDirectory(prefix='mc-real-core-probe-') as directory:
         hass = HomeAssistant(directory)
         hass.config_entries = ConfigEntries(hass, {})
@@ -176,6 +191,46 @@ async def run(component_dir: Path) -> dict:
             checks.append('cleared-options-disable-native-telegram')
             assert await component.async_unload_entry(hass, entry)
             await entry._async_process_on_unload(hass)
+
+            # Dos orígenes, credenciales y chats distintos con helpers Core reales.
+            stable_entry = make_entry('menu_compra', {
+                'base_url': f'http://127.0.0.1:{stable_port}', 'api_key': stable_key,
+                'telegram_event_entity': entity, 'allowed_chats': [78]}, 'menu_compra:stable-probe-fixture')
+            hass.config_entries._entries[stable_entry.entry_id] = stable_entry
+            hass.config_entries.async_update_entry(entry, options={'telegram_event_entity': entity, 'allowed_chats': [77]})
+            assert await component.async_setup_entry(hass, entry)
+            assert await component.async_setup_entry(hass, stable_entry)
+            for target, expected in ((entry, 'beta'), (stable_entry, 'stable')):
+                result = await hass.services.async_call('menu_compra', 'get_shopping', {
+                    'config_entry_id': target.entry_id}, blocking=True, return_response=True)
+                assert result['probe_origin_fixture'] == expected
+            before_sends = len(sends)
+            hass.states.async_set(entity, stamp(), attrs(7, chat=77))
+            hass.states.async_set(entity, stamp(), attrs(8, chat=78))
+            await hass.async_block_till_done()
+            for target in (entry, stable_entry):
+                await asyncio.wait_for(target.runtime_data.listener.async_wait_idle(), timeout=10)
+            assert len(sends) == before_sends + 2
+            assert sorted(send['chat_id'] for send in sends[before_sends:]) == [77, 78]
+            checks.append('multiple-origins-credentials-services-and-telegram-chats-remain-scoped')
+
+            beta_listener = entry.runtime_data.listener
+            assert beta_listener is not None
+            assert await component.async_unload_entry(hass, entry)
+            await entry._async_process_on_unload(hass)
+            assert beta_listener.task is None or beta_listener.task.done()
+            assert hass.services.has_service('menu_compra', 'get_shopping')
+            assert stable_entry.entry_id in hass.data['menu_compra']
+            before_sends = len(sends)
+            hass.states.async_set(entity, stamp(), attrs(9, chat=77))
+            hass.states.async_set(entity, stamp(), attrs(10, chat=78))
+            await hass.async_block_till_done()
+            await asyncio.wait_for(stable_entry.runtime_data.listener.async_wait_idle(), timeout=10)
+            assert len(sends) == before_sends + 1 and sends[-1]['chat_id'] == 78
+            assert await component.async_unload_entry(hass, stable_entry)
+            await stable_entry._async_process_on_unload(hass)
+            assert not hass.services.has_service('menu_compra', 'get_shopping')
+            checks.append('unloading-beta-keeps-stable-runtime-listener-and-services-alive')
         finally:
             # La sesión compartida la cierra Core mediante su evento CLOSE.
             # Llamar a session.close() viola su guard de propiedad en 2026.11.1.
