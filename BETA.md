@@ -1,8 +1,16 @@
-# Canal BETA · participación voluntaria
+# Canal BETA · guía histórica de 1.1.1b1 / 1.2.1b1
 
-**App 1.1.1b1 · Integración 1.2.1b1 · Rama `beta` · Canal de pruebas voluntario.**
+**Disponible como versión estable: app 1.1.1 · integración 1.2.1.** Para usarla, consulta [instalación estable](INSTALACION.md#instalación-nueva) o el [paso seguro de la app Beta a estable](INSTALACION.md#pasar-de-la-app-beta-a-estable).
 
-Esta guía describe el canal opt-in. Consulta la release y sus resultados de CI para comprobar el estado de cada versión; esta guía no certifica un despliegue en tu HA. Si las versiones indicadas aún no aparecen, no continúes con otra versión por suposición. Las estables siguen siendo **app 1.1.0 e integración 1.2.0**, en `main`/release estable; no se sustituyen ni se modifican sus entregas históricas.
+Esta página conserva el procedimiento **histórico** de la beta app **1.1.1b1** / integración **1.2.1b1**. No es el quickstart actual ni exige instalar el componente beta para usar la estable. La integración **1.2.1 estable sigue admitiendo app Beta 1.1.1b1**, pero esa beta queda como versión antigua: su rama y prerelease no se actualizan con esta promoción.
+
+Consulta la disponibilidad, notas y CI de cada versión concreta: [beta v1.2.1b1](https://github.com/JLInF97/menu-compra-ha/releases/tag/v1.2.1b1), [fuentes de la beta](https://github.com/JLInF97/menu-compra-ha/tree/v1.2.1b1) y [Releases](https://github.com/JLInF97/menu-compra-ha/releases). Las entregas previas [app 1.1.0](https://github.com/JLInF97/menu-compra-ha/releases/tag/v1.1.0) e [integración 1.2.0](https://github.com/JLInF97/menu-compra-ha/releases/tag/v1.2.0) conservan su historia. Esta guía no certifica una nueva publicación, CI ni despliegue en tu HA.
+
+**Salir de la app Beta no convierte su identidad ni fusiona datos.** Exporta Beta si quieres guardar cambios, pausa Telegram de ambas entradas y las acciones en curso, instala/actualiza integración estable 1.2.1 y reinicia Core; después actualiza/instala la app normal 1.1.1. Si trasladas datos, usa una **COPIA del JSON del origen elegido: reemplaza el destino, no mezcla**. Si ambas bases cambiaron hay que decidir qué datos conservar. Verifica antes de reactivar Telegram; detén Beta, deshabilita su autoarranque y solo su entrada para evitar dos escritores. El [procedimiento completo](INSTALACION.md#pasar-de-la-app-beta-a-estable) prevalece sobre la vuelta histórica a 1.2.0 de abajo. No hay sincronización ni rollback automático de datos.
+
+---
+
+## Procedimiento histórico de la beta (no necesario para instalar la estable)
 
 ## Qué cambia y qué queda separado
 
@@ -15,7 +23,7 @@ Para que ambas apps puedan convivir, esta integración beta añade **entradas se
 | **App 1.1.1b1** | Tienda de apps: `https://github.com/JLInF97/menu-compra-ha#beta` | Otra app, marcada **Beta**, con identidad, origen, `/data`, base de datos y clave bridge propios. No actualiza la app estable. |
 | **Integración 1.2.1b1** | Marketplace/HACS: release prerelease **`v1.2.1b1`** del mismo repositorio, sin `#beta` | Actualiza el **único dominio `custom_components/menu_compra` de Core**. No es un segundo componente aislado: el código beta atiende tanto las entradas estables como las beta. |
 
-Supervisor lee la **rama `beta`**, no el indicador prerelease de GitHub. La integración se obtiene de las **fuentes del tag `v1.2.1b1`** (`hacs.json`: `zip_release: false`), no del ZIP manual ni simplemente de la punta de la rama. La publicación beta debe usar **`prerelease: true` y `make_latest: false`**: `latest` estable y `main` deben permanecer intactos.
+Supervisor lee la **rama `beta`**, no el indicador prerelease de GitHub. La integración se obtiene de las **fuentes del tag `v1.2.1b1`** (`hacs.json`: `zip_release: false`), no del ZIP manual ni simplemente de la punta de la rama. En aquella entrega, la publicación beta debía usar **`prerelease: true` y `make_latest: false`**: `latest` estable y `main` debían permanecer intactos durante la publicación beta. Esta restricción histórica no describe la promoción estable posterior.
 
 **No cambies Home Assistant Core al canal beta.** La integración requiere Core **2026.11.1 o posterior**; en estas versiones se utiliza Marketplace, sucesor integrado de HACS, sin instalar el antiguo HACS.
 
@@ -26,14 +34,14 @@ Supervisor lee la **rama `beta`**, no el indicador prerelease de GitHub. La inte
 3. Anota qué entrada y app son las estables y sus opciones Telegram. No borres entradas, `.storage`, `/data`, claves ni automatizaciones para instalar la beta.
 4. Por defecto, deja la **entrada Beta SIN chats permitidos**. Si vas a probar Telegram, prepara un chat de prueba distinto o pausa **solo Telegram de la entrada estable desde Configurar → Telegram**, guardando sus opciones antes de vaciarlas. Espera a que termine cualquier acción en curso.
 
-## 1. Primero: integración beta y reinicio de Core
+## 1. Primero: integración beta y reinicio de Core (histórico)
 
 1. Si no está añadido, agrega `https://github.com/JLInF97/menu-compra-ha` en **Ajustes → Marketplace → Añadir desde enlace**, tipo **Integración**.
 2. Abre **Ajustes → Dispositivos y servicios → Marketplace → dispositivo del repositorio Menú y Compra**. Su entidad **Pre-release** está deshabilitada por defecto: **habilita primero la entidad** en sus ajustes y **después enciende su interruptor**.
 3. Vuelve a la ficha/actualización del repositorio, selecciona expresamente **1.2.1b1** (release **`v1.2.1b1`**) e instala. En un entorno antiguo que ya use HACS, utiliza su opción equivalente para mostrar prereleases; no lo instales en el Core actual.
 4. **Reinicia Home Assistant Core**, no solo la app. Comprueba que se ha cargado **1.2.1b1** y que la entrada estable conserva sus opciones y permite una lectura. Esta actualización del componente afecta también a la app estable, aunque sus datos y versión no cambien.
 
-## 2. Después: instalar la nueva app Beta
+## 2. Después: instalar la nueva app Beta (histórico)
 
 1. En **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Repositorios**, añade exactamente:
 
@@ -55,7 +63,7 @@ Cada app mantiene una única base para sus usuarios, pero **estable y Beta no co
 - No crees otro receptor/polling/webhook. No borres ni desactives automatizaciones de otros usos del bot. Si mantienes una automatización legacy de Menú y Compra, evita también que sea un segundo escritor.
 - Selecciona la entrada Beta y su entidad/chats conscientemente. Tras configurar, abre un panel nuevo y comprueba que una única escritura de prueba aparece **solo en la Beta**.
 
-## Volver a estable
+## Volver a la estable anterior 1.2.0 (procedimiento histórico)
 
 1. Si quieres conservar los cambios de prueba, **exporta JSON de la Beta** antes de detenerla. Guarda también la copia original estable: no hay fusión ni retorno automático de los cambios.
 2. Desactiva Telegram de Beta desde sus opciones, espera a que terminen las acciones en curso y **detén la app Beta antes de reactivar los chats de la estable**. Deshabilita su inicio automático si no vas a seguir probándola. En **Dispositivos y servicios**, deshabilita **solo la entrada Beta** antes de bajar de versión del componente: así no intentará conectar contra una app detenida. No borres la entrada estable ni los datos de ninguna app.

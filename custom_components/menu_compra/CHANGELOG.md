@@ -1,5 +1,14 @@
 # Cambios de la integración Menú y Compra
 
+## 1.2.1 · estable
+
+- Promoción de integración 1.2.1b1 a estable: textos «Marca» en Telegram y acciones, sin migración ni cambios de datos, claves legacy `supermarket*`, protocolo o comportamiento respecto a la beta.
+- Conserva las entradas por origen introducidas en beta: mismo ID y opciones para la instalación existente, selección explícita si hay varias y ninguna autorización Telegram heredada por una entrada nueva. Reconfigurar/renovar credenciales no cambia el origen silenciosamente.
+- Compatible con app estable 1.1.1 y app Beta 1.1.1b1, además de los backends anteriores durante la transición. Un único dominio Core atiende todas las entradas; no hay componente separado por app.
+- Copia Supervisor + JSON → integración estable 1.2.1 desde Marketplace → reinicio de Core → actualizar la misma app estable a 1.1.1. Mantener Pre-release apagado para evitar futuras betas; apagarlo no instala ni baja versiones por sí solo.
+- La beta queda como versión antigua sin actualizar su rama/prerelease. Su app no cambia de identidad: no hay datos compartidos, merge ni rollback automático. [Paso seguro de app Beta a estable](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable): restauración opcional que reemplaza destino, Telegram pausado, verificación y Beta detenida/sin autoarranque/solo su entrada deshabilitada antes de reactivar chats estables.
+- Consulta disponibilidad y CI de la release concreta; estas notas no certifican una publicación ni una nueva instalación real. Historial beta y estable anterior conservado.
+
 ## 1.2.1b1 · BETA opt-in
 
 - Textos de selección y mensajes de Telegram/acciones actualizados de «supermercado» a «marca». Es solo un cambio visible: se conservan protocolo, claves `supermarket*` de API/JSON, datos y comportamiento; no hay migración.

@@ -79,7 +79,7 @@ def test_bridge_requires_own_bearer_from_all_peers(app, authorization):
 def test_persist_rotate_disable_reenable_restart_no_token_in_exports(app, tmp_path):
     auth = enable(app)
     with TestClient(app, client=CORE, headers=auth) as core:
-        assert core.get('/bridge/v1/health').json() == {"status": "ok", "version": "1.1.1b1"}
+        assert core.get('/bridge/v1/health').json() == {"status": "ok", "version": "1.1.1"}
     original_token = auth['Authorization'].split(' ', 1)[1]
     with TestClient(app, client=SUPERVISOR, headers=CSRF) as ui:
         assert original_token not in ui.get('/api/ha/status').text

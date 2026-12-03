@@ -64,9 +64,12 @@ def test_current_installation_guides_do_not_deny_marketplace_distribution(relati
 
 def test_quickstart_distinguishes_versions_and_links_to_full_installation():
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-    assert '1.2.0' in readme and '1.1.0' in readme  # Referencia estable conservada.
+    assert re.search(r'(?<![\w.])1\.2\.1(?![\w.])', readme)
+    assert re.search(r'(?<![\w.])1\.1\.1(?![\w.])', readme)  # Versiones estables actuales.
     assert '1.2.1b1' in readme and '1.1.1b1' in readme
-    assert '(BETA.md)' in readme and 'menu-compra-ha#beta' in readme
+    assert '(BETA.md)' in readme
+    assert '`https://github.com/JLInF97/menu-compra-ha`' in readme
+    assert '1.2.0' in readme and '1.1.0' in readme  # Procedencia histórica de actualización.
     assert '(INSTALACION.md)' in readme
     install = (ROOT / 'INSTALACION.md').read_text(encoding='utf-8')
     assert 'https://github.com/JLInF97/menu-compra-ha' in install

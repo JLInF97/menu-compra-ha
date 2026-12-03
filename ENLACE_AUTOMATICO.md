@@ -1,12 +1,8 @@
 # Enlace automático con Home Assistant
 
-> **BETA opt-in: app 1.1.1b1 · integración 1.2.1b1. Pendiente de validación y publicación.** [Procedimiento beta](https://github.com/JLInF97/menu-compra-ha/blob/beta/BETA.md): copia Supervisor + JSON estable, integración beta primero y reinicio de Core; después nueva app marcada Beta desde `https://github.com/JLInF97/menu-compra-ha#beta` y restauración de una **copia** JSON solo en ella.
->
-> El sufijo `#beta` crea otra identidad Supervisor: `/data`, base, origen, clave bridge y entrada propios, **sin URL/clave manuales en el flujo normal**. No reutilices el origen ni la clave estable ni fuerces su entrada a apuntar a Beta. La integración beta actualiza el **único dominio Core** y afecta a ambas entradas: no es un segundo componente aislado. **Beta sin chats**; nunca la misma entidad de bot/chats activos en ambas entradas. Pausa solo Telegram estable desde opciones o usa otro chat de prueba. No hay DB compartida, sincronización ni migración por el cambio visible a «Marca»; se conservan claves `supermarket*`.
->
-> Para salir, exporta Beta si quieres conservar cambios y detén la app Beta antes de reactivar chats estables. Instala explícitamente la última integración estable y reinicia Core: apagar Pre-release no hace downgrade ni rollback de datos. No cambies Core a beta ni borres entradas, datos o automatizaciones para cambiar de canal.
+**Estable: app 1.1.1 · integración 1.2.1 · Core 2026.11.1 o posterior.** «Marca» es solo presentación: sin migración; conserva claves `supermarket*`, IDs y valores. Las entradas por origen mantienen el comportamiento de la beta.
 
-**Referencia estable para los pasos siguientes: app 1.1.0 · integración 1.2.0 · Core 2026.11.1 o posterior.**
+La integración 1.2.1 sigue admitiendo app Beta 1.1.1b1, que queda como versión antigua sin actualizar su rama/prerelease. `#beta` conserva otra identidad Supervisor: `/data`, base, origen, clave y entrada propios. No reutilices claves/orígenes ni fuerces su entrada a apuntar a estable; no hay base compartida, sincronización, fusión ni rollback automático de datos. [Paso desde Beta](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Historia beta](https://github.com/JLInF97/menu-compra-ha/blob/main/BETA.md).
 
 En Home Assistant OS con Supervisor, **no tienes que escribir una URL ni copiar una clave** para conectar Menú y Compra. La app anuncia su identidad real y el componente personalizado crea o actualiza la entrada. Menú, compra y catálogo permanecen en una única base de datos de la app; la integración no crea otra copia.
 
@@ -14,10 +10,10 @@ En Home Assistant OS con Supervisor, **no tienes que escribir una URL ni copiar 
 
 ## Instalación nueva
 
-1. Instala e inicia la **app 1.1.0** desde la **tienda de aplicaciones**, añadiendo `https://github.com/JLInF97/menu-compra-ha` a sus repositorios.
-2. En **Ajustes → Marketplace → Añadir desde enlace** (*Add from link*), añade la misma URL como repositorio personalizado, tipo **Integración** si se solicita, e instala la **integración 1.2.0**. [Abrir este repositorio en Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JLInF97&repository=menu-compra-ha&category=integration). No instales el HACS antiguo en Core 2026.11.
+1. Instala e inicia la **app 1.1.1** desde la **tienda de aplicaciones**, añadiendo `https://github.com/JLInF97/menu-compra-ha` a sus repositorios.
+2. En **Ajustes → Marketplace → Añadir desde enlace** (*Add from link*), añade la misma URL como repositorio personalizado, tipo **Integración** si se solicita, e instala la **integración 1.2.1**. [Abrir este repositorio en Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JLInF97&repository=menu-compra-ha&category=integration). No instales el HACS antiguo en Core 2026.11.
 3. **Reinicia Home Assistant Core**, no solo la app. Marketplace instala el componente en `custom_components/menu_compra`; no descarga la app. Telegram nativo viene dentro del componente, sin ZIP, blueprint ni automatización. La app no escribe código en `/config`.
-4. Ve a **Ajustes → Dispositivos y servicios**. Con una sola app descubierta, la entrada **Menú y Compra** se crea automáticamente sin campos de URL/contraseña. **Añadir integración → Menú y Compra** también consulta los descubrimientos. Con varias instalaciones debes elegir: no se toma una al azar ni se sustituye una entrada que apunta a otra app en silencio.
+4. Ve a **Ajustes → Dispositivos y servicios**. Con una sola app descubierta, la entrada **Menú y Compra** se crea automáticamente sin campos de URL/contraseña. **Añadir integración → Menú y Compra** también consulta los descubrimientos. Con varias instalaciones debes elegir su identificador público: hay entradas separadas por origen y no se toma una al azar ni se sustituye el origen de otra entrada en silencio. Una entrada nueva no hereda chats ni permisos Telegram.
 5. Comprueba una lectura, como `menu_compra.get_shopping`, seleccionando el `config_entry_id` de Menú y Compra. Ver la entrada y consultar sus datos es una comprobación distinta de ver `announced` en la app.
 
 [Pasos completos, conexión GitHub y alternativa ZIP](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#instalación-nueva). Es un proyecto comunitario añadido por URL, no una afirmación de inclusión ni aprobación en el catálogo global.
@@ -30,17 +26,21 @@ El descubrimiento enlaza la app; **no autoriza chats ni grupos**. En las opcione
 
 Abre **Menú y Compra → Configurar → Telegram**, selecciona entidad y chats y guarda: la escucha nativa se activa automáticamente. No hay otro bot, receptor, polling ni token Telegram que copiar, ni ZIP, blueprint o automatización que instalar. Autorizar un grupo permite comandos a todos sus miembros; los botones mantienen sus restricciones de actor/chat/bot/tema. [Comandos y seguridad](HA_TELEGRAM.md).
 
-Al actualizar a **1.2.0**, una entidad y chats ya autorizados se conservan y la escucha arranca sin más autorizaciones. Recomendamos desactivar **solo la antigua automatización Telegram de Menú y Compra**, no otras del bot. El blueprint histórico y `menu_compra.telegram_update` se conservan por compatibilidad con 1.1.x; comparten router, nonces y deduplicación con la escucha nativa para evitar doble escritura o respuesta dentro de sus límites volátiles. No se borra ni modifica automáticamente ninguna automatización.
+Al actualizar a **1.2.1**, una entidad y chats ya autorizados se conservan y la escucha arranca sin más autorizaciones. Recomendamos desactivar **solo la antigua automatización Telegram de Menú y Compra**, no otras del bot. El blueprint histórico y `menu_compra.telegram_update` se conservan por compatibilidad con 1.1.x; comparten router, nonces y deduplicación con la escucha nativa para evitar doble escritura o respuesta dentro de sus límites volátiles. No se borra ni modifica automáticamente ninguna automatización.
 
-## Actualizar desde 1.0.0
+## Actualizar una app estable existente
 
-Haz copia JSON y copia completa de HA. El orden es **integración 1.2.0 → reinicio de Core → misma app 1.1.0**. No desinstales, no cambies el slug ni borres `/data`, la clave, la entrada o la automatización. La integración admite backends 0.6.0/1.0.0/1.1.0 durante la transición.
+Desde app **1.1.0**/integración **1.2.0** o anteriores: **copia Supervisor + exportación JSON → integración 1.2.1 → reinicio de Core → actualizar la MISMA app a 1.1.1**. Marketplace en estable y **Pre-release apagado** para evitar futuras betas; apagarlo no instala ni baja versiones por sí solo.
 
-Para la misma app se conservan ID de entrada, entidad Telegram, chats/opciones y estado del bridge. **`enabled: false` sigue desactivado**: pulsa **Activar** solo si quieres enlazar, sin introducir URL ni clave. Una entrada manual cuyo origen coincide puede adoptarse; otra instalación necesita resolver la selección/conflicto explícitamente.
+No desinstales ni cambies el slug `menu_compra`, `/data`, clave o ID de entrada. Se conservan entidad, chats/opciones y estado del bridge, incluido **`enabled: false`**. Pulsa Activar solo si quieres enlazar. Una copia manual del componente puede adoptarse con Marketplace en el mismo dominio, sin borrar carpeta, entrada, `.storage` ni datos. No se prometen reajustes automáticos de datos.
 
-**Si ya tienes app 1.1.0**, actualiza solo la integración a 1.2.0 y reinicia Core; no hay actualización de app necesaria para este cambio. Una instalación manual del componente puede pasar a gestión por Marketplace en el mismo dominio `menu_compra`, **sin borrar primero la carpeta, `.storage`, la entrada ni los datos**.
+### Desde app Beta: otra identidad, no una actualización en el mismo sitio
 
-[Actualización detallada](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#actualizar) · [Adoptar una copia manual](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#adoptar-una-integración-copiada-manualmente).
+Exporta Beta si quieres guardar cambios y copia también la estable; pausa Telegram de ambas entradas y espera a que terminen las acciones en curso. Instala/actualiza integración estable 1.2.1, reinicia Core y después actualiza/instala app normal 1.1.1 desde la URL **sin `#beta`**. Si trasladas datos, restaura en estable una **COPIA del JSON del origen elegido: REEMPLAZA el destino, no mezcla**, sobrescribiendo datos actuales. Si ambas bases cambiaron hay que decidir qué datos conservar.
+
+Comprueba primero Ingress, la entrada correcta y una lectura con su `config_entry_id`. Detén Beta, deshabilita su inicio automático y **solo su entrada** antes de reactivar Telegram estable. Nunca la misma entidad/chats activos en ambas: la deduplicación no evita dos escritores. No hace falta un Core beta ni volver al componente 1.2.0.
+
+[Actualización detallada](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#actualizar) · [Paso seguro desde Beta](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Adoptar una copia manual](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#adoptar-una-integración-copiada-manualmente).
 
 ## Estados y diagnóstico
 
@@ -50,7 +50,7 @@ En **Datos y ajustes → Conectar con Home Assistant** se muestra el estado de e
 | --- | --- |
 | `unavailable` | No está disponible el canal de descubrimiento Supervisor, por ejemplo fuera de él. En HA OS revisa el arranque y registros; fuera de Supervisor usa solo el modo manual avanzado si lo necesitas. No hay un hostname de sustitución fijo. |
 | `pending` | El anuncio está pendiente. Comprueba que la app y Supervisor estén disponibles y deja actuar el siguiente reintento. |
-| `announced` | **Supervisor aceptó el anuncio**. No confirma que Core haya instalado, creado o cargado la integración: comprueba la integración 1.2.0, reinicio de Core, la entrada y una lectura real. |
+| `announced` | **Supervisor aceptó el anuncio**. No confirma que Core haya instalado, creado o cargado la integración: comprueba la integración 1.2.1, reinicio de Core, la entrada y una lectura real. |
 | `error` | Falló un intento de descubrimiento. Revisa disponibilidad de Supervisor/app/Core y los registros sin compartir secretos. Se reintenta por intervalo. |
 | `disabled` | La conexión está desactivada. Se conserva así al reiniciar/actualizar. Pulsa Activar solo si quieres habilitarla. |
 
@@ -58,7 +58,7 @@ En **Datos y ajustes → Conectar con Home Assistant** se muestra el estado de e
 
 **Varias apps o datos inesperados:** comprueba qué instalación has abierto por Ingress y cuál está enlazada. No confundas la app local con la del repositorio; sus datos no se unen. No elijas la primera arbitrariamente.
 
-**Telegram no responde:** comprueba entidad de eventos, chats en ambas integraciones, integración 1.2.0 cargada tras reiniciar Core y registros. No necesitas una automatización. Esto no se resuelve cambiando la URL. Prueba un comando de lectura nuevo, como `/menuc`, después de guardar las opciones.
+**Telegram no responde:** comprueba entidad de eventos, chats en ambas integraciones, integración 1.2.1 cargada tras reiniciar Core y registros. No necesitas una automatización. Esto no se resuelve cambiando la URL. Prueba un comando de lectura nuevo, como `/menuc`, después de guardar las opciones.
 
 **Error tras una escritura:** no repitas a ciegas; consulta `/compra` o `/menu`. Los reintentos de descubrimiento no son reintentos de escrituras: las acciones de modificación no se reenvían automáticamente y podrían haberse completado aunque se pierda la respuesta.
 
@@ -92,6 +92,6 @@ El modo de desarrollo `MENU_COMPRA_DEV=1` elimina la restricción web de Ingress
 
 ## Alcance de la validación
 
-[PRUEBAS.md](https://github.com/JLInF97/menu-compra-ha/blob/main/PRUEBAS.md) describe el procedimiento reproducible; [VERIFICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/VERIFICACION.md) recoge las evidencias y sus límites. La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica: no se presenta como CI nueva de la integración 1.2.0 ni como certificación de despliegue real. Cada entrega debe aportar sus resultados propios; las entregas 1.0.0 permanecen inmutables.
+[PRUEBAS.md](https://github.com/JLInF97/menu-compra-ha/blob/main/PRUEBAS.md) describe el procedimiento reproducible; [VERIFICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/VERIFICACION.md) recoge las evidencias y sus límites. La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica: no se presenta como CI nueva de la integración 1.2.1 ni como certificación de despliegue real. Consulta la release y la CI del commit concreto; esta guía no certifica su publicación. Cada entrega debe aportar sus resultados propios; las entregas 1.0.0 permanecen inmutables.
 
 Las fixtures y helpers de esquemas no ejecutan un runtime real de Core/Supervisor. El enlace automático, conservación de entrada/opciones, conflictos entre apps y bot deben comprobarse en una instalación real; la confirmación histórica del usuario sobre 1.0.0 no valida esos cambios. Hardware aarch64 es una comprobación separada: Docker arm64 bajo QEMU no la sustituye.

@@ -1,4 +1,4 @@
-"""Empaqueta solo la integración beta actual, sin sustituir paquetes históricos.
+"""Empaqueta solo la integración estable actual, sin sustituir paquetes históricos.
 
 Sustituye el empaquetador histórico 0.6.1 con el contrato actual de
 build_release.py: ZIP relativo a /config con blueprint, guías y licencia.

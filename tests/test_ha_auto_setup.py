@@ -550,7 +550,7 @@ async def test_health_compatibility_over_real_tcp_version_fixture(version):
         url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         async with aiohttp.ClientSession() as session:
             client = api.BridgeClient(session, url, KEY)
-            if version not in ("0.6.0", "1.0.0", "1.1.0", "1.1.1b1"):
+            if version not in ("0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1"):
                 with pytest.raises(api.BridgeError) as caught:
                     await client.health()
                 assert KEY not in str(caught.value) and "0.6.0" not in str(caught.value)
@@ -563,7 +563,7 @@ async def test_health_compatibility_over_real_tcp_version_fixture(version):
 
 def test_manifest_translations_and_pinned_core_source_contract():
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == "1.2.1b1"
+    assert manifest["version"] == "1.2.1"
     # Core 2026.11.1 config_entries.py:1648-1667 rejects all rediscovery
     # BEFORE the handler if this flag is true. IDs now scope each app origin;
     # existing entries keep their legacy DOMAIN ID unchanged.

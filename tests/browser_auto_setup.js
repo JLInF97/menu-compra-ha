@@ -54,7 +54,7 @@ async function waitAnnounced() {
     await idle();
     check(await section.getAttribute('data-automatic') === 'true' && await section.getAttribute('data-discovery-state') === 'announced', 'automatic-announced-status');
     check((await section.innerText()).includes('no confirma que Home Assistant Core'), 'announcement-is-not-core-ack');
-    check((await section.innerText()).includes('1.2.1b1') && (await section.innerText()).includes('Pre-release') && (await section.innerText()).includes('reinicia Home Assistant Core'), 'component-and-core-restart-explained');
+    check((await section.innerText()).includes('estable 1.2.1') && (await section.innerText()).includes('Marketplace') && !(await section.innerText()).includes('Pre-release') && (await section.innerText()).includes('reinicia Home Assistant Core'), 'component-and-core-restart-explained');
     check((await section.innerText()).includes('solo en las opciones de la integración de Home Assistant Core'), 'telegram-options-only-in-core');
     check(!await manual.evaluate(node => node.open) && await section.locator('input:visible').count() === 0, 'normal-ui-has-no-fields');
     check(await btn('Mostrar clave').isHidden() && await btn('Copiar clave').isHidden() && await btn('Regenerar clave…').isHidden(), 'manual-controls-only-in-details');

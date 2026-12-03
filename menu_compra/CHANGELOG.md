@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 1.1.1 · estable
+
+- Promoción de app 1.1.1b1 a estable con el mismo cambio de presentación «Supermercado» → «Marca». Conserva claves `supermarket*` de API/JSON, IDs, valores y funcionamiento; sin migración. SQLite 4, JSON 3 y bridge v1 no cambian.
+- Se mantiene la URL normal `https://github.com/JLInF97/menu-compra-ha`, el slug `menu_compra` y la identidad de la app estable. Actualizar la misma app no exige desinstalar, regenerar claves ni recrear entradas.
+- Actualización: copia Supervisor + exportación JSON → integración estable 1.2.1 → reinicio de Core → misma app estable 1.1.1. Marketplace en estable/Pre-release apagado para evitar futuras betas; el interruptor no instala otra versión automáticamente.
+- App Beta 1.1.1b1 queda antigua y separada: no se actualizan su rama ni su prerelease. Pasar a la app normal exige elegir datos y, si se trasladan, restaurar una copia JSON que **reemplaza el destino, no mezcla**. No hay fusión, sincronización ni rollback automático. Pausar Telegram de ambas entradas y verificar el destino; detener Beta, quitar su autoarranque y deshabilitar solo su entrada antes de reactivar chats estables. [Paso seguro a estable](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable).
+- Consulta la release concreta y su CI; estas notas no certifican publicación ni una nueva validación de Core/Supervisor/Telegram. Se conserva debajo el historial beta y estable anterior.
+
 ## 1.1.1b1 · BETA opt-in
 
 - Cambio de nombre visible de «Supermercado» a «Marca» en catálogo, filtros, editores, gestores, historial y mensajes. Sin migración, cambios de funcionamiento, tablas, claves `supermarket*` de API/JSON ni datos existentes; SQLite 4, JSON 3 y bridge v1 se conservan.

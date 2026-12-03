@@ -1,4 +1,4 @@
-"""Icono aprobado, derivados reales, rutas Ingress y canal beta."""
+"""Icono aprobado, derivados reales, rutas Ingress y canal estable."""
 from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
@@ -53,24 +53,24 @@ def test_brand_and_favicon_load_through_relative_urls(tmp_path):
     with TestClient(create_app(tmp_path, development=True)) as client:
         parser = BrandingLinks()
         html = client.get('/').text
-        assert '<title>Menú y Compra (beta)</title>' in html
+        assert '<title>Menú y Compra</title>' in html
         parser.feed(html)
         assert len(parser.icons) == 5
         assert any(link.get('rel') == 'apple-touch-icon' for link in parser.icons)
         assert len(parser.images) == 1
         for resource in parser.icons + parser.images:
             url = resource.get('href', resource.get('src'))
-            assert url.startswith('static/') and '?v=1.1.1b1' in url
+            assert url.startswith('static/') and url.endswith('?v=1.1.1')
             response = client.get('/' + url)
             assert response.status_code == 200 and response.headers['content-type'].startswith('image/')
-        assert client.get('/api/health').json()['version'] == '1.1.1b1'
+        assert client.get('/api/health').json()['version'] == '1.1.1'
 
 
-def test_beta_metadata_preserves_access_slug_and_storage():
+def test_stable_metadata_preserves_access_slug_and_storage():
     config = yaml.safe_load((ROOT/'menu_compra/config.yaml').read_text(encoding='utf-8'))
-    assert config['stage'] == 'experimental' and config['version'] == '1.1.1b1'
+    assert config['stage'] == 'stable' and config['version'] == '1.1.1'
     assert config['slug'] == 'menu_compra' and config['ingress_port'] == 8099 and config['ingress'] is True
-    assert config['name'] == config['panel_title'] == 'Menú y Compra (beta)'
+    assert config['name'] == config['panel_title'] == 'Menú y Compra'
     assert config['panel_admin'] is False
     assert config['discovery'] == ['menu_compra']
     assert config['backup'] == 'cold' and config['environment']['MENU_COMPRA_DATA_DIR'] == '/data'

@@ -329,7 +329,7 @@ async def test_managed_slug_cannot_mask_a_different_stored_origin(multi):
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("version", ["1.1.0", "1.1.1b1"])
+@pytest.mark.parametrize("version", ["1.1.0", "1.1.1b1", "1.1.1"])
 async def test_safe_distinct_titles_derive_only_from_validated_slug_and_health(multi, version):
     f = multi
     f.state.version = version
@@ -395,7 +395,7 @@ async def test_two_real_backend_origins_pair_refresh_and_auth_isolation_over_tcp
             f.state.records.append(announcement(BETA, key=beta_backend.token))
             assert (await f.flow.async_step_user())["step_id"] == "select_app"
             second = await f.flow.async_step_select_app({"app_slug": BETA})
-            assert second["type"] == "create_entry" and "Beta" in second["title"]
+            assert second["type"] == "create_entry" and second["title"] == f"Menú y Compra ({BETA})"
             assert second["data"]["allowed_chats"] == [] and second["data"]["telegram_event_entity"] == ""
             beta = install_created(f.flow, second)
             assert stable == before_stable and len(f.flow.entries) == 2

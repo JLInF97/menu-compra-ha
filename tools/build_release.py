@@ -8,7 +8,7 @@ from io import BytesIO
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION = "1.1.1b1"
+APP_VERSION = "1.1.1"
 INTEGRATION_VERSION = json.loads((ROOT / "custom_components/menu_compra/manifest.json").read_text(encoding="utf-8"))["version"]
 # Compatibilidad: VERSION siempre identifica la integración, nunca la app.
 VERSION = INTEGRATION_VERSION
