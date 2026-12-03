@@ -1,6 +1,6 @@
 # Menú y Compra
 
-**App 1.1.0 para Home Assistant OS.** Menú semanal, compra compartida y precios por supermercado, en castellano. Se abre por **Ingress**, sin publicar puertos ni crear otra cuenta.
+**App 1.1.0 para Home Assistant OS.** Menú semanal, compra compartida y precios por marca, en castellano. Se abre por **Ingress**, sin publicar puertos ni crear otra cuenta.
 
 ## Instalar: app e integración son piezas distintas
 
@@ -19,17 +19,17 @@ Marketplace instala solo `custom_components/menu_compra`: **no descarga la app**
 
 - Planifica comidas y cenas con varios platos independientes en cada franja.
 - Añade a la compra desde el enlace subrayado bajo el nombre del plato al crearlo o editarlo. No hay botones de compra permanentes en las tarjetas.
-- Escribe el producto y confirma: si hay una coincidencia se selecciona sola; si hay varias eliges; si no existe se crea automáticamente a precio 0 y sin categoría o tienda específicas.
+- Escribe el producto y confirma: si hay una coincidencia se selecciona sola; si hay varias eliges; si no existe se crea automáticamente a precio 0 y sin categoría o marca específicas.
 - Lista móvil limpia, agrupada, con congelados al final y contador comprados/total; controles −/+ y botón flotante para añadir, sin panel de pendientes, notas ni menú Cantidad.
-- Precio, supermercado, categoría y unidad se actualizan en la compra al editar el producto, sin perder cantidad ni estado comprado.
-- Gestión de categorías y tiendas en ajustes; borrado definitivo de productos e historial con confirmación; Limpiar todos solo vacía la compra.
+- Precio, marca, categoría y unidad se actualizan en la compra al editar el producto, sin perder cantidad ni estado comprado.
+- Gestión de categorías y marcas en ajustes; borrado definitivo de productos e historial con confirmación; Limpiar todos solo vacía la compra.
 - Navegación móvil fija abajo, platos con letra más grande, menú sin subtítulo ni recuentos y versión en el pie.
 - El área visible del iframe se recalcula para no dejar navegación y FAB bajo el banner de Home Assistant; incluye recortes de contenedores y Shadow DOM.
 - Nombres de productos más legibles, controles de cantidad compactos y precios del catálogo más discretos.
-- Categoría y tienda «Sin especificar» siempre protegidas; badge de productos pendientes de clasificar.
+- Categoría y marca «Sin especificar» siempre protegidas; badge de productos pendientes de clasificar.
 - Toques en nombres para editar y alta directa de 1 unidad desde «+ A la lista» del catálogo.
 - Duplica los platos de una semana a la siguiente sin borrar lo que ya exista ni repetir platos ya copiados.
-- Guarda productos y precios por supermercado, por unidad, kg o litro; consulta su historial.
+- Guarda productos y precios por marca, por unidad, kg o litro; consulta su historial.
 - Comparte la misma base de datos entre los usuarios que acceden a la app. No hay listas privadas ni permisos diferenciados dentro de ella.
 - Exporta e importa tus datos en JSON y conserva copias con Home Assistant.
 

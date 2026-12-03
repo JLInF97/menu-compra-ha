@@ -320,7 +320,7 @@ def create_app(data_dir=None, development=None, *, supervisor_transport=..., dis
 
     @application.exception_handler(sqlite3.IntegrityError)
     async def integrity_error(request, exception):
-        return JSONResponse({"detail": "Ya existe un registro con ese nombre en ese supermercado, o los datos hacen referencia a un registro inexistente."}, status_code=409)
+        return JSONResponse({"detail": "Ya existe un registro con ese nombre en esa marca, o los datos hacen referencia a un registro inexistente."}, status_code=409)
 
     @application.exception_handler(sqlite3.OperationalError)
     async def database_error(request, exception):
@@ -425,7 +425,7 @@ def create_app(data_dir=None, development=None, *, supervisor_transport=..., dis
         with database.connect(write=True) as connection:
             old = require_row(connection, "supermarkets", supermarket_id)
             if old["name"].casefold() == "sin especificar":
-                raise HTTPException(409, "El supermercado Sin especificar es del sistema y no se puede editar.")
+                raise HTTPException(409, "La marca Sin especificar es del sistema y no se puede editar.")
             connection.execute("UPDATE supermarkets SET name=? WHERE id=?", (data.name, supermarket_id))
             return dict(require_row(connection, "supermarkets", supermarket_id))
 
@@ -434,7 +434,7 @@ def create_app(data_dir=None, development=None, *, supervisor_transport=..., dis
         with database.connect(write=True) as connection:
             supermarket = require_row(connection, "supermarkets", supermarket_id)
             if supermarket["name"].casefold() == "sin especificar":
-                raise HTTPException(409, "El supermercado Sin especificar es del sistema y no se puede eliminar.")
+                raise HTTPException(409, "La marca Sin especificar es del sistema y no se puede eliminar.")
             count = connection.execute("SELECT COUNT(*) FROM products WHERE supermarket_id=?", (supermarket_id,)).fetchone()[0]
             used = any(connection.execute(f"SELECT 1 FROM {table} WHERE supermarket_id=? LIMIT 1", (supermarket_id,)).fetchone() for table in ("products", "shopping_items", "price_history"))
             if used:
@@ -442,7 +442,7 @@ def create_app(data_dir=None, development=None, *, supervisor_transport=..., dis
                 fallback = generic_supermarket(connection)
                 collision = connection.execute("SELECT 1 FROM products p JOIN products q ON p.name=q.name WHERE p.supermarket_id=? AND q.supermarket_id=? LIMIT 1", (supermarket_id, fallback)).fetchone()
                 if collision:
-                    raise HTTPException(409, "Hay productos con el mismo nombre en Sin especificar. Reasígnalos antes de eliminar el supermercado; no se ha cambiado ningún dato.")
+                    raise HTTPException(409, "Hay productos con el mismo nombre en Sin especificar. Reasígnalos antes de eliminar la marca; no se ha cambiado ningún dato.")
                 connection.execute("UPDATE products SET supermarket_id=?,updated_at=? WHERE supermarket_id=?", (fallback, now(), supermarket_id))
                 connection.execute("UPDATE price_history SET supermarket_name_snapshot=COALESCE(supermarket_name_snapshot,?),supermarket_id=? WHERE supermarket_id=?", (supermarket["name"], fallback, supermarket_id))
                 sync_shopping_products(connection)

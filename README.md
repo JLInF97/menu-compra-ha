@@ -2,7 +2,7 @@
 
 <img src="menu_compra/icon.png" alt="Icono de Menú y Compra" width="96" height="96">
 
-Menú semanal, lista de la compra compartida y catálogo con precios por supermercado, en castellano. Los datos se guardan en tu Home Assistant OS, en una única base SQLite; sin cuentas propias de la app ni servicios de IA.
+Menú semanal, lista de la compra compartida y catálogo con precios por marca, en castellano. Los datos se guardan en tu Home Assistant OS, en una única base SQLite; sin cuentas propias de la app ni servicios de IA.
 
 ## Dos piezas, dos lugares de instalación
 

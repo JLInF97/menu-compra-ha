@@ -322,7 +322,7 @@ class TelegramRouter:
                 nav.append(self._button(u, label, "choices", matches=matches, name=name, quantity=quantity, page=target))
         if nav:
             keys.append(nav)
-        await self._say(u, "Hay varios productos. Elige el supermercado exacto (no se ha añadido nada):", keys)
+        await self._say(u, "Hay varios productos. Elige la marca exacta (no se ha añadido nada):", keys)
 
     async def _shopping(self, u, page=0):
         data = await self.client.shopping()

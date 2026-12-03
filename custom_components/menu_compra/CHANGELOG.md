@@ -1,5 +1,10 @@
 # Cambios de la integración Menú y Compra
 
+## Sin publicar · Supermercado → Marca
+
+- Textos de selección y mensajes de Telegram/acciones actualizados de «supermercado» a «marca». Se conservan el protocolo, las claves de API, los datos y el comportamiento.
+- Desarrollo local pendiente de publicación; no hay una nueva versión en GitHub/HACS.
+
 ## 1.2.0 · Telegram nativo
 
 - Escucha de la entidad de eventos de Telegram Bot desde la propia integración, sin ZIP, blueprint ni automatización en el flujo normal.

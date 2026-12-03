@@ -479,7 +479,7 @@
     const meta = {
       menu: ['Organiza la semana', 'Menú semanal', ''],
       shopping: ['', 'Lista de la compra', ''],
-      products: ['Tu despensa, a tu manera', 'Productos', 'Tus productos, sus tiendas y sus precios.']
+      products: ['Tu despensa, a tu manera', 'Productos', 'Tus productos, sus marcas y sus precios.']
     }[state.view];
     $('#page-eyebrow').textContent = meta[0];
     $('#page-eyebrow').hidden = state.view === 'shopping';
@@ -602,14 +602,14 @@
     const wrapper = h('div');
     const search = h('input', { type: 'search', value: state.productQuery, placeholder: 'Buscar un producto…', 'aria-label': 'Buscar productos', dataset: { focusKey: 'product-search' }, onInput: (event) => { state.productQuery = event.target.value; render(); } });
     const category = h('select', { 'aria-label': 'Filtrar por categoría', dataset: { focusKey: 'category-filter' }, onChange: (event) => { state.categoryFilter = event.target.value; render(); } });
-    const supermarket = h('select', { 'aria-label': 'Filtrar por supermercado', dataset: { focusKey: 'supermarket-filter' }, onChange: (event) => { state.supermarketFilter = event.target.value; render(); } });
+    const supermarket = h('select', { 'aria-label': 'Filtrar por marca', dataset: { focusKey: 'supermarket-filter' }, onChange: (event) => { state.supermarketFilter = event.target.value; render(); } });
     selectOptions(category, state.bootstrap.categories, 'Todas las categorías', state.categoryFilter);
-    selectOptions(supermarket, state.bootstrap.supermarkets, 'Todas las tiendas', state.supermarketFilter);
+    selectOptions(supermarket, state.bootstrap.supermarkets, 'Todas las marcas', state.supermarketFilter);
     wrapper.append(h('div', { className: 'filter-bar' }, search, category, supermarket));
     const products = sortedProducts().filter((product) => normalise(`${product.name} ${product.notes || ''}`).includes(normalise(state.productQuery)) && (!state.categoryFilter || String(product.category_id) === state.categoryFilter) && (!state.supermarketFilter || String(product.supermarket_id) === state.supermarketFilter));
-    wrapper.append(h('div', { className: 'filter-extras' }, h('p', { className: 'muted small', role: 'status' }, `${products.length} ${products.length === 1 ? 'producto' : 'productos'}`), h('div', { className: 'row' }, button('Categorías', () => openManager('categories'), 'text-button'), button('Supermercados', () => openManager('supermarkets'), 'text-button'))));
+    wrapper.append(h('div', { className: 'filter-extras' }, h('p', { className: 'muted small', role: 'status' }, `${products.length} ${products.length === 1 ? 'producto' : 'productos'}`), h('div', { className: 'row' }, button('Categorías', () => openManager('categories'), 'text-button'), button('Marcas', () => openManager('supermarkets'), 'text-button'))));
     if (!state.bootstrap.products.length) {
-      wrapper.append(emptyState('Tu catálogo empieza aquí', 'Añade los productos que compras, su supermercado y su precio. Después podrás añadirlos a la lista, también desde el menú.', button('Añadir mi primer producto', () => openProductEditor(), 'btn btn-primary'), '▤'));
+      wrapper.append(emptyState('Tu catálogo empieza aquí', 'Añade los productos que compras, su marca y su precio. Después podrás añadirlos a la lista, también desde el menú.', button('Añadir mi primer producto', () => openProductEditor(), 'btn btn-primary'), '▤'));
     } else if (!products.length) {
       wrapper.append(emptyState('No encontramos ese producto', 'Prueba con otro nombre o elimina los filtros.', button('Quitar filtros', () => { state.productQuery = ''; state.categoryFilter = ''; state.supermarketFilter = ''; render(); }, 'btn btn-secondary')));
     } else {
@@ -676,8 +676,8 @@
 
   function openManager(kind, onCreated = null) {
     const categories = kind === 'categories';
-    const dialog = createDialog(categories ? 'Categorías' : 'Supermercados', { form: true, description: categories ? 'Organiza el recorrido. Las categorías de congelados siempre se mostrarán al final.' : 'Cada producto tiene su supermercado. Puedes guardar un mismo producto en tiendas diferentes.' });
-    const list = h('div', { className: 'manager-list', 'aria-label': categories ? 'Categorías existentes' : 'Supermercados existentes' });
+    const dialog = createDialog(categories ? 'Categorías' : 'Marcas', { form: true, description: categories ? 'Organiza el recorrido. Las categorías de congelados siempre se mostrarán al final.' : 'Cada producto tiene su marca. Puedes guardar un mismo producto con marcas diferentes.' });
+    const list = h('div', { className: 'manager-list', 'aria-label': categories ? 'Categorías existentes' : 'Marcas existentes' });
     const name = h('input', { type: 'text', required: true, maxlength: 180, autocomplete: 'off' });
     const heading = h('h3');
     dialog.body.append(list, heading, field('Nombre', name));
@@ -692,8 +692,8 @@
       name.value = item?.name || '';
       order.value = item?.sort_order ?? 50;
       frozen.checked = Boolean(item?.is_frozen);
-      heading.textContent = `${item ? 'Editar' : 'Añadir'} ${categories ? 'categoría' : 'supermercado'}`;
-      $('button[type="submit"]', dialog.actions).textContent = item ? 'Guardar cambios' : categories ? 'Crear categoría' : 'Crear supermercado';
+      heading.textContent = `${item ? 'Editar' : 'Añadir'} ${categories ? 'categoría' : 'marca'}`;
+      $('button[type="submit"]', dialog.actions).textContent = item ? 'Guardar cambios' : categories ? 'Crear categoría' : 'Crear marca';
       cancelEdit.hidden = !item;
       dialog.setError('');
       drawList();
@@ -708,14 +708,14 @@
           button('Eliminar', () => remove(item), 'text-button remove', { 'aria-label': `Eliminar ${item.name}` })
         )
       )));
-      if (!items.length) list.append(h('p', { className: 'muted small' }, categories ? 'Todavía no hay categorías.' : 'Todavía no hay supermercados.'));
+      if (!items.length) list.append(h('p', { className: 'muted small' }, categories ? 'Todavía no hay categorías.' : 'Todavía no hay marcas.'));
     }
     async function remove(item) {
       if (item.is_system) return;
       const message = categories
         ? `Se eliminará «${item.name}». Sus productos pasarán a «Sin especificar», sin borrar productos, menús ni historiales. La categoría genérica está protegida.`
-        : `Se eliminará «${item.name}». Sus productos y líneas de compra pasarán a «Sin especificar». El historial conservará el nombre de la tienda eliminada. No se borran productos, menús ni historiales. Si quedan productos con el mismo nombre en «Sin especificar», se rechazará sin cambios. La tienda genérica está protegida.`;
-      if (!await confirmDialog(categories ? '¿Eliminar esta categoría?' : '¿Eliminar este supermercado?', message, 'Eliminar')) return;
+        : `Se eliminará «${item.name}». Sus productos y líneas de compra pasarán a «Sin especificar». El historial conservará el nombre de la marca eliminada. No se borran productos, menús ni historiales. Si quedan productos con el mismo nombre en «Sin especificar», se rechazará sin cambios. La marca genérica está protegida.`;
+      if (!await confirmDialog(categories ? '¿Eliminar esta categoría?' : '¿Eliminar esta marca?', message, 'Eliminar')) return;
       dialog.setError('');
       dialog.setBusy(true);
       try {
@@ -724,10 +724,10 @@
         await syncBootstrap(true);
         if (editing?.id === item.id) edit(null);
         else drawList();
-        toast(categories ? 'Categoría eliminada. Sus productos se conservan.' : 'Supermercado eliminado. Sus productos e historial se conservan.');
+        toast(categories ? 'Categoría eliminada. Sus productos se conservan.' : 'Marca eliminada. Sus productos e historial se conservan.');
       } finally { dialog.setBusy(false); }
     }
-    formActions(dialog, categories ? 'Crear categoría' : 'Crear supermercado', async () => {
+    formActions(dialog, categories ? 'Crear categoría' : 'Crear marca', async () => {
       if (editing?.is_system) throw new Error('La opción genérica está protegida.');
       const trimmedName = name.value.trim();
       if (!trimmedName) throw new Error('Escribe un nombre.');
@@ -745,7 +745,7 @@
         dialog.close();
         onCreated(state.bootstrap[kind].find((item) => item.id === saved.id) || saved);
       } else edit(null);
-      toast(wasEditing ? 'Cambios guardados.' : categories ? 'Categoría creada.' : 'Supermercado creado.');
+      toast(wasEditing ? 'Cambios guardados.' : categories ? 'Categoría creada.' : 'Marca creada.');
     }, cancelEdit);
     edit(null);
     name.focus();
@@ -758,7 +758,7 @@
     const category = h('select', { required: true });
     const supermarket = h('select', { required: true });
     selectOptions(category, state.bootstrap.categories, 'Selecciona una categoría', product?.category_id);
-    selectOptions(supermarket, state.bootstrap.supermarkets, 'Selecciona un supermercado', product?.supermarket_id || (state.bootstrap.supermarkets.length === 1 ? state.bootstrap.supermarkets[0].id : ''));
+    selectOptions(supermarket, state.bootstrap.supermarkets, 'Selecciona una marca', product?.supermarket_id || (state.bootstrap.supermarkets.length === 1 ? state.bootstrap.supermarkets[0].id : ''));
     const unitId = `units-${++elementSequence}`;
     const unit = h('input', { type: 'text', required: true, maxlength: 20, value: product?.unit || 'ud', list: unitId, autocomplete: 'off' });
     const units = h('datalist', { id: unitId }, ['ud', 'kg', 'g', 'l', 'ml', 'paquete', 'bote', 'docena'].map((value) => h('option', { value })));
@@ -768,13 +768,13 @@
       const manager = openManager(kind, (created) => selectOptions(select, state.bootstrap[kind], placeholder, created.id));
       manager.dialog.addEventListener('close', () => {
         selectOptions(category, state.bootstrap.categories, 'Selecciona una categoría', category.value);
-        selectOptions(supermarket, state.bootstrap.supermarkets, 'Selecciona un supermercado', supermarket.value);
+        selectOptions(supermarket, state.bootstrap.supermarkets, 'Selecciona una marca', supermarket.value);
       }, { once: true });
     }
     const categoryField = field('Categoría', category);
     categoryField.append(button('+ Crear categoría', () => manage('categories', category, 'Selecciona una categoría'), 'text-button'));
-    const supermarketField = field('Supermercado', supermarket);
-    supermarketField.append(button('+ Crear supermercado', () => manage('supermarkets', supermarket, 'Selecciona un supermercado'), 'text-button'));
+    const supermarketField = field('Marca', supermarket);
+    supermarketField.append(button('+ Crear marca', () => manage('supermarkets', supermarket, 'Selecciona una marca'), 'text-button'));
     const nameField = field('Nombre del producto', name); nameField.classList.add('form-full');
     const notesField = notes ? field('Notas (opcional)', notes) : null;
     notesField?.classList.add('form-full');
@@ -793,7 +793,7 @@
     formActions(dialog, submitLabel || (product ? 'Guardar cambios' : 'Crear producto'), async () => {
       const body = { name: name.value.trim(), category_id: Number(category.value), supermarket_id: Number(supermarket.value), unit: unit.value.trim(), notes: notes ? notes.value.trim() : product?.notes || '', price_cents: parsePrice(price.value) };
       if (!body.name || !body.unit) throw new Error('El nombre y la unidad no pueden estar vacíos.');
-      if (!body.category_id || !body.supermarket_id) throw new Error('Selecciona categoría y supermercado.');
+      if (!body.category_id || !body.supermarket_id) throw new Error('Selecciona categoría y marca.');
       const saved = await api(product ? `products/${product.id}` : 'products', { method: product ? 'PUT' : 'POST', body });
       dialog.close();
       // Publish the returned product before any refresh or callback can fail.
@@ -860,7 +860,7 @@
         draft.feedback.hidden = false;
       };
       const choose = (matches) => {
-        draft.feedback.textContent = 'Elige el producto y supermercado para añadirlo.';
+        draft.feedback.textContent = 'Elige el producto y marca para añadirlo.';
         openShoppingAdd(null, { initialName: name, initialMatches: matches, lockName: true, onAdded: added });
       };
       try {
@@ -913,7 +913,7 @@
     const dialog = createDialog(lockName ? 'Elegir producto para la compra' : 'Añadir a la compra', { form: true });
     const search = h('input', { type: 'search', required: true, maxlength: 180, value: initialProduct?.name || initialName, placeholder: 'Escribe el nombre del producto…', autocomplete: 'off' });
     const product = h('select');
-    const productField = field('Producto y supermercado', product);
+    const productField = field('Producto y marca', product);
     const quantity = quantityInput(1);
     quantity.required = false;
     const price = priceInput();
@@ -941,11 +941,11 @@
       const selected = selectedProduct();
       if (resolution?.status === 'missing') {
         price.value = '';
-        status.textContent = 'Se creará con precio 0 € · ud · categoría y supermercado Sin especificar.';
+        status.textContent = 'Se creará con precio 0 € · ud · categoría y marca Sin especificar.';
       } else if (selected) {
         status.textContent = `${productLabel(selected)}. Cantidad en ${selected.unit}.`;
       } else if (resolution?.status === 'choose') {
-        status.textContent = 'Hay varias coincidencias. Elige el producto y supermercado.';
+        status.textContent = 'Hay varias coincidencias. Elige el producto y marca.';
       } else status.textContent = search.value.trim() ? 'Buscando coincidencias…' : 'Escribe un nombre para añadirlo a la lista.';
       refreshControls();
     }
@@ -953,7 +953,7 @@
       resolution = result;
       resolvedName = name;
       explicitId = chosenId;
-      product.replaceChildren(h('option', { value: '' }, 'Selecciona producto y supermercado'), ...(result.status === 'choose' ? result.matches.map((item) => h('option', { value: item.id }, productLabel(item))) : []));
+      product.replaceChildren(h('option', { value: '' }, 'Selecciona producto y marca'), ...(result.status === 'choose' ? result.matches.map((item) => h('option', { value: item.id }, productLabel(item))) : []));
       product.value = '';
       showSelection();
     }
@@ -1001,7 +1001,7 @@
       const name = shoppingName(search.value);
       // Flush the debounce and await any lookup already in flight.
       const matches = await resolveNow();
-      if (matches.status === 'choose' && !selectedProduct()) throw new Error('Selecciona el producto y supermercado que quieres añadir.');
+      if (matches.status === 'choose' && !selectedProduct()) throw new Error('Selecciona el producto y marca que quieres añadir.');
       const body = { name, quantity: quantity.value.trim() ? parseQuantity(quantity.value) : 1 };
       // Only an explicit choice pins an ID; a unique lookup is rechecked atomically by the server.
       if (explicitId) body.product_id = explicitId;
@@ -1135,12 +1135,12 @@
           }
         } finally { dialog.setBusy(false); }
       });
-      const historySection = h('section', {}, h('h3', {}, 'Historial de precios'), h('p', { className: 'hint' }, 'Los nombres se actualizan al renombrar una tienda. Si se elimina, los registros anteriores conservan su nombre con la indicación «eliminado».'));
+      const historySection = h('section', {}, h('h3', {}, 'Historial de precios'), h('p', { className: 'hint' }, 'Los nombres se actualizan al renombrar una marca. Si se elimina, los registros anteriores conservan su nombre con la indicación «eliminado».'));
       if (history.length) {
         const chart = priceChart(history);
         if (chart) historySection.append(chart);
         const sources = { initial: 'Alta', manual: 'Manual', shopping: 'Compra', update: 'Catálogo', product: 'Catálogo', restore: 'Restauración' };
-        historySection.append(h('div', { className: 'history-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla del historial de precios' }, h('table', { className: 'history-table' }, h('caption', { className: 'sr-only' }, `Historial de ${product.name}, del más reciente al más antiguo`), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Fecha'), h('th', { scope: 'col' }, 'Supermercado / origen'), h('th', { scope: 'col' }, 'Precio'))), h('tbody', {}, history.map((entry) => h('tr', {}, h('td', {}, readableTimestamp(entry.recorded_at)), h('td', {}, historyStore(entry), h('div', { className: 'muted' }, sources[entry.source] || entry.source || '')), h('td', {}, money(entry.price_cents))))))));
+        historySection.append(h('div', { className: 'history-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla del historial de precios' }, h('table', { className: 'history-table' }, h('caption', { className: 'sr-only' }, `Historial de ${product.name}, del más reciente al más antiguo`), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Fecha'), h('th', { scope: 'col' }, 'Marca / origen'), h('th', { scope: 'col' }, 'Precio'))), h('tbody', {}, history.map((entry) => h('tr', {}, h('td', {}, readableTimestamp(entry.recorded_at)), h('td', {}, historyStore(entry), h('div', { className: 'muted' }, sources[entry.source] || entry.source || '')), h('td', {}, money(entry.price_cents))))))));
       } else historySection.append(h('p', { className: 'info-box' }, 'Este producto todavía no tiene registros de precio.'));
       dialog.body.replaceChildren(description, h('div', { className: 'product-detail-price' }, h('strong', {}, `${money(product.price_cents)} / ${product.unit}`), h('span', { className: `pill${product.is_frozen ? ' pill-ice' : ''}` }, product.category_name)), product.notes ? h('p', { className: 'product-detail-note' }, product.notes) : h('span', { hidden: true }), form, updateError, historySection);
       dialog.actions.replaceChildren(button('Editar producto', () => { dialog.close(); openProductEditor(product); }, 'btn btn-secondary'), productAddButton(product), button('Cerrar', () => dialog.close(), 'btn btn-quiet'));
@@ -1338,7 +1338,7 @@
 
   function openSettings() {
     const dialog = createDialog('Datos y ajustes', { description: 'Tus datos se guardan en esta instalación de Home Assistant. Las copias se descargan directamente, sin servicios externos.' });
-    const copy = h('section', { className: 'settings-section' }, h('h3', {}, 'Copia de seguridad'), h('p', {}, 'Incluye menú, productos, tiendas, categorías, historial de precios y lista de la compra. También conserva los datos antiguos.'), h('a', { className: 'btn btn-secondary', href: 'api/backup', download: 'menu-compra-copia.json' }, '↓ Descargar copia JSON'));
+    const copy = h('section', { className: 'settings-section' }, h('h3', {}, 'Copia de seguridad'), h('p', {}, 'Incluye menú, productos, marcas, categorías, historial de precios y lista de la compra. También conserva los datos antiguos.'), h('a', { className: 'btn btn-secondary', href: 'api/backup', download: 'menu-compra-copia.json' }, '↓ Descargar copia JSON'));
     const file = h('input', { type: 'file', accept: '.json,application/json' });
     const restore = h('section', { className: 'settings-section' }, h('h3', {}, 'Restaurar una copia'), h('p', {}, 'La restauración reemplaza todos los datos actuales. Descarga antes una copia si quieres conservarlos.'), field('Archivo de copia JSON', file));
     const restoreButton = button('Restaurar copia…', async () => {
@@ -1370,9 +1370,9 @@
       button('Limpiar comprados', async () => { if (await clearChecked()) dialog.close(); }, 'btn btn-quiet', { disabled: !state.shopping?.checked_count }),
       button('Limpiar todos', async () => { if (await clearShopping()) dialog.close(); }, 'btn btn-danger', { disabled: !state.shopping?.count })
     ));
-    const metadata = h('section', { className: 'settings-section' }, h('h3', {}, 'Categorías y supermercados'), h('p', {}, 'Crea, edita o elimina categorías y tiendas. Los cambios se reflejan en el catálogo y en la lista de la compra.'), h('div', { className: 'row' },
+    const metadata = h('section', { className: 'settings-section' }, h('h3', {}, 'Categorías y marcas'), h('p', {}, 'Crea, edita o elimina categorías y marcas. Los cambios se reflejan en el catálogo y en la lista de la compra.'), h('div', { className: 'row' },
       button('Gestionar categorías', () => openManager('categories'), 'btn btn-secondary'),
-      button('Gestionar supermercados', () => openManager('supermarkets'), 'btn btn-secondary')
+      button('Gestionar marcas', () => openManager('supermarkets'), 'btn btn-secondary')
     ));
     dialog.body.append(shoppingTools, metadata, haConnectionSection(dialog), copy, restore, h('section', { className: 'settings-section' }, h('h3', {}, 'Actualizar los datos'), h('p', {}, 'Vuelve a cargar el menú, el catálogo y la lista desde tu instalación.'), button('Recargar datos', async () => { dialog.close(); await loadAll(); }, 'btn')));
     dialog.actions.append(button('Cerrar', () => dialog.close(), 'btn btn-quiet'));

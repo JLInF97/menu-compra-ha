@@ -78,7 +78,7 @@ def validate_backup(data):
                 snapshot = row["supermarket_name_snapshot"]
                 if snapshot is not None:
                     if not isinstance(snapshot, str) or not 1 <= len(snapshot.strip()) <= 180:
-                        raise ValueError("Nombre histórico de supermercado inválido")
+                        raise ValueError("Nombre histórico de marca inválido")
                     row["supermarket_name_snapshot"] = snapshot.strip()
             elif table == "dishes":
                 normalized = DishIn.model_validate({"name": row["name"], "notes": row["notes"]})
@@ -104,7 +104,7 @@ def validate_backup(data):
     if any(count > 20 for count in Counter((row["date"], row["slot"]) for row in tables["menu_entries"]).values()):
         raise ValueError("El menú supera los 20 platos por comida o cena")
     if tables["products"] and (not tables["categories"] or not tables["supermarkets"]):
-        raise ValueError("La copia debe incluir categorías y supermercados")
+        raise ValueError("La copia debe incluir categorías y marcas")
     return tables
 
 
@@ -120,7 +120,7 @@ def restore_data(connection, data):
     for product in connection.execute("SELECT * FROM products"):
         history = connection.execute("SELECT * FROM price_history WHERE product_id=? ORDER BY id DESC LIMIT 1", (product["id"],)).fetchone()
         if history is None or (history["price_cents"], history["supermarket_id"]) != (product["price_cents"], product["supermarket_id"]):
-            raise ValueError("El historial no coincide con el precio o supermercado actual")
+            raise ValueError("El historial no coincide con el precio o la marca actual")
     if connection.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("Hay referencias a registros inexistentes")
     ensure_system_metadata(connection)

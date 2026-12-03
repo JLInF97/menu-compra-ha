@@ -23,14 +23,16 @@ El instalador local de la app es `menu-compra-ha-1.1.0-instalar.zip`; la alterna
 
 ## Primeros pasos
 
-### Catálogo y supermercados
+### Catálogo y marcas
 
-1. Crea tus supermercados y ajusta las categorías a tu forma de comprar.
-2. Da de alta productos con nombre, categoría, supermercado y unidad (`ud`, `kg` o `l`). Elige una unidad coherente con el precio: por pieza, por kilogramo o por litro.
+El campo antes llamado «Supermercado» se presenta ahora como **Marca**. Es solo un cambio de nombre: los registros existentes, su funcionamiento y sus relaciones se conservan. Por compatibilidad, la API y las copias JSON mantienen las claves `supermarkets`, `supermarket_id` y `supermarket_name`; no es necesario migrar ni volver a introducir datos.
+
+1. Crea tus marcas y ajusta las categorías a tu forma de comprar.
+2. Da de alta productos con nombre, categoría, marca y unidad (`ud`, `kg` o `l`). Elige una unidad coherente con el precio: por pieza, por kilogramo o por litro.
 3. Introduce tus precios reales en euros. Internamente se guardan como enteros de céntimos para evitar errores de coma flotante en los importes.
-4. Para comparar tiendas, crea registros del producto para cada supermercado. No se consultan folletos, tiendas en línea ni bases de precios externas.
+4. Para comparar marcas, crea registros del producto para cada una. No se consultan folletos, tiendas en línea ni bases de precios externas.
 
-El catálogo empieza sin productos ni precios de ejemplo. Incluye categorías iniciales y el supermercado **Sin especificar**. Ya no existe la opción Archivar. Los productos archivados en versiones antiguas se conservan y vuelven a estar visibles para que puedas editarlos o eliminarlos.
+El catálogo empieza sin productos ni precios de ejemplo. Incluye categorías iniciales y la marca **Sin especificar**. Ya no existe la opción Archivar. Los productos archivados en versiones antiguas se conservan y vuelven a estar visibles para que puedas editarlos o eliminarlos.
 
 ### Eliminar un producto definitivamente
 
@@ -54,13 +56,13 @@ En Datos y ajustes, `announced` solo indica **anuncio aceptado por Supervisor**,
 
 La interfaz web y las funciones locales siguen disponibles sin Telegram. Telegram necesita Internet y recibe el contenido de los mensajes que envíes o consultes. Las pruebas locales no equivalen a verificar una instalación real en Core/Supervisor.
 
-### Gestionar categorías y supermercados
+### Gestionar categorías y marcas
 
-En **Datos y ajustes** están los gestores para crear, editar y eliminar categorías y supermercados. Las categorías permiten nombre, orden y marca de congelados. Los cambios se reflejan en el catálogo y en la lista.
+En **Datos y ajustes** están los gestores para crear, editar y eliminar categorías y marcas. Las categorías permiten nombre, orden y marca de congelados. Los cambios se reflejan en el catálogo y en la lista.
 
 Las listas de gestión no muestran «Sin especificar». Esa opción sigue existiendo y se puede seleccionar al editar un producto, sin perder sus asignaciones ni el contador de pendientes.
 
-Eliminar una categoría o tienda ordinaria reasigna sus productos a **Sin especificar**, sin borrarlos ni borrar precios; el historial conserva el nombre de una tienda eliminada y la señala como eliminada. La categoría y tienda **Sin especificar no se pueden editar ni borrar nunca**, aunque estén vacías. «Sin categoría», de versiones anteriores, se convierte automáticamente a la nueva categoría protegida, preservando los productos. Si mover los productos de una tienda provocaría dos registros con el mismo nombre en la tienda genérica, se rechaza la operación completa: reasigna o distingue esos productos antes de intentarlo de nuevo.
+Eliminar una categoría o marca ordinaria reasigna sus productos a **Sin especificar**, sin borrarlos ni borrar precios; el historial conserva el nombre de una marca eliminada y la señala como eliminada. La categoría y marca **Sin especificar no se pueden editar ni borrar nunca**, aunque estén vacías. «Sin categoría», de versiones anteriores, se convierte automáticamente a la nueva categoría protegida, preservando los productos. Si mover los productos de una marca provocaría dos registros con el mismo nombre en la marca genérica, se rechaza la operación completa: reasigna o distingue esos productos antes de intentarlo de nuevo.
 
 ### Menú semanal con varios platos
 
@@ -74,8 +76,8 @@ Un toque en una franja vacía abre el alta de un plato; un toque en el nombre de
 Abre la edición de un plato o crea uno nuevo y pulsa el enlace subrayado **Añadir a la compra** que está justo bajo su nombre. No aparece de forma permanente en las tarjetas semanales. Esa acción añade a la compra sin guardar ni cerrar el editor de menú; guarda el menú al terminar.
 
 - Una coincidencia se autoselecciona, aunque sea parcial. Se usa su precio y **cantidad 1 en su unidad de venta**, salvo que la ajustes; si se vende por kg, 1 equivale a 1 kg.
-- Si hay varias candidatas, incluidas dos, eliges producto y supermercado. No se decide una tienda al azar.
-- Si no hay coincidencias, al confirmar se crea el producto automáticamente con **precio 0 €, unidad ud, categoría Sin especificar y supermercado Sin especificar**. No se pide otro formulario. Después puedes completar su ficha en Productos.
+- Si hay varias candidatas, incluidas dos, eliges producto y marca. No se decide una marca al azar.
+- Si no hay coincidencias, al confirmar se crea el producto automáticamente con **precio 0 €, unidad ud, categoría Sin especificar y marca Sin especificar**. No se pide otro formulario. Después puedes completar su ficha en Productos.
 
 La comparación exacta no distingue mayúsculas/minúsculas, incluidas las letras acentuadas, pero sí respeta las tildes y el nombre completo. Una coincidencia exacta tiene prioridad sobre nombres parecidos.
 
@@ -93,7 +95,7 @@ El nombre del producto y el botón Editar de cada línea abren directamente su f
 
 El editor abierto desde la compra no incluye campo de notas; las notas antiguas se conservan sin cambiarlas al guardar. En el catálogo se mantiene su edición habitual.
 
-El badge de Productos indica cuántos registros tienen categoría **Sin especificar**, no cuántos tienen supermercado genérico. Se oculta cuando todos están clasificados y cambia al crear, editar o eliminar productos.
+El badge de Productos indica cuántos registros tienen categoría **Sin especificar**, no cuántos tienen marca genérica. Se oculta cuando todos están clasificados y cambia al crear, editar o eliminar productos.
 
 - Escribe el nombre en **Añadir a la lista** y confirma: una coincidencia se autoselecciona, varias requieren elegir y un nombre inexistente se crea a precio 0 con valores genéricos. No se crea nada mientras escribes, solo al confirmar.
 - Los botones **−/+** restan o suman 1 de la unidad del producto; el campo sigue admitiendo edición manual y fracciones. Restar nunca elimina la línea: al llegar a 1 o menos se deshabilita −. Para quitarla utiliza Quitar.
@@ -103,7 +105,7 @@ El badge de Productos indica cuántos registros tienen categoría **Sin especifi
 - Para exportar, **Limpiar comprados** o **Limpiar todos** utiliza Datos y ajustes. Limpiar todos pide confirmación y solo vacía la lista: no elimina catálogo, historial o menú.
 - Añadir otra vez un producto pendiente suma la cantidad y aplica el precio actual a esa línea. Si ya estaba comprado, vuelve a quedar pendiente con la nueva cantidad.
 
-La lista está **sincronizada con el catálogo**. Editar el producto o su precio actualiza precio, supermercado, categoría y unidad de su línea, conservando cantidad y marca de comprado. Se aplica también a líneas antiguas al arrancar o restaurar. El historial de precios se conserva por separado; no es un historial de tickets ni de compras cerradas.
+La lista está **sincronizada con el catálogo**. Editar el producto o su precio actualiza precio, marca, categoría y unidad de su línea, conservando cantidad y marca de comprado. Se aplica también a líneas antiguas al arrancar o restaurar. El historial de precios se conserva por separado; no es un historial de tickets ni de compras cerradas.
 
 ## Compartir en casa y privacidad
 
@@ -131,7 +133,7 @@ No copies el archivo SQLite mientras esté en uso: puede haber datos en los arch
 
 ### Exportación JSON de la aplicación
 
-La API ofrece **`GET api/backup`**, relativo a la raíz de la app. Devuelve un documento con `format: "menu-compra"`, `version: 3`, fecha de exportación y las tablas de categorías, supermercados, productos, historial de precios, datos antiguos de recetas/ingredientes, menú y lista. No es la exportación de la compra en texto. El restaurador admite **versiones 1, 2 y 3**; las copias antiguas se convierten sin perder sus platos.
+La API ofrece **`GET api/backup`**, relativo a la raíz de la app. Devuelve un documento con `format: "menu-compra"`, `version: 3`, fecha de exportación y las tablas de categorías, marcas, productos, historial de precios, datos antiguos de recetas/ingredientes, menú y lista. No es la exportación de la compra en texto. El restaurador admite **versiones 1, 2 y 3**; las copias antiguas se convierten sin perder sus platos.
 
 La copia JSON admite hasta **64 MiB y 100.000 registros** sumando todas las tablas. Si los supera, la exportación se rechaza con una explicación en lugar de descargar un archivo imposible de restaurar: utiliza una copia de seguridad de Home Assistant que incluya la aplicación. Las copias que exporta la app dentro de esos límites son compatibles con su restaurador.
 
@@ -227,7 +229,7 @@ Para cambios propios, incrementa la versión de la app antes de buscar actualiza
 | La página carga sin recursos o la API falla | Recarga; los enlaces deben ser relativos a Ingress. No uses `/api/...` ni `/static/...` desde su interfaz. |
 | Una petición manual de escritura falla | Usa JSON y la cabecera `X-Menu-Compra: 1`, desde el contexto Ingress correcto. No se necesita un token de administrador de Home Assistant. |
 | Un usuario no ve el panel | Comprueba que se activó Mostrar en la barra lateral y que tiene acceso a la app; `panel_admin` está a `false`. |
-| Precio o supermercado desactualizado | Comprueba que tienes 1.1.0 y recarga la interfaz. Al editar la ficha, la lista se sincroniza; una sesión abierta en otro dispositivo puede necesitar recarga. |
+| Precio o marca desactualizado | Comprueba que tienes 1.1.0 y recarga la interfaz. Al editar la ficha, la lista se sincroniza; una sesión abierta en otro dispositivo puede necesitar recarga. |
 | No aparece la entrada automática | App 1.1.0/integración 1.2.0, reinicio de Core y conexión activada. `announced` solo confirma el anuncio a Supervisor. Revisa Dispositivos y servicios; consulta la guía de enlace, sin publicar secretos. |
 | Servidor no disponible o enlace pendiente | Arranca app/Core, instala el componente si falta y reinicia Core. Hay reintentos sin rotar claves; no abras puertos ni actives modo DEV para arreglarlo. |
 | Se descubren varias apps | Elige explícitamente la correcta; local y repositorio tienen datos separados y no se migra la entrada en silencio. |

@@ -46,9 +46,12 @@ const record = name => results.cases.push({ name, status: 'passed' });
     assert.equal(await dialog().locator('textarea').count(), 0);
     assert.equal(await dialog().getByText('Notas (opcional)', { exact: true }).count(), 0);
     record('Nombre de compra abre editor sin campo ni etiqueta de notas');
-    for (const label of ['Categoría', 'Supermercado']) {
+    for (const label of ['Categoría', 'Marca']) {
       assert.equal(await dialog().getByLabel(label, { exact: true }).locator('option', { hasText: 'Sin especificar' }).count(), 1);
     }
+    assert.equal(await dialog().getByLabel('Supermercado', { exact: true }).count(), 0);
+    assert.doesNotMatch(await dialog().innerText(), /\bsupermercados?\b/iu);
+    record('Editor usa Marca sin cambiar el selector ni los valores existentes');
     record('Opciones genéricas conservadas en ambos selectores del producto');
     await page.screenshot({ path: path.join(out, 'editor-compra-movil.png') });
     await dialog().getByLabel('Precio por unidad (€)', { exact: true }).fill('2,99');
@@ -68,15 +71,27 @@ const record = name => results.cases.push({ name, status: 'passed' });
     assert.equal((await json('GET', `products/${product.id}`)).notes, notes);
     record('Botón Editar de compra tampoco muestra notas; cancelar conserva datos');
     await nav('products');
+    const brandFilter = page.getByLabel('Filtrar por marca', { exact: true });
+    assert.equal(await brandFilter.locator('option:checked').textContent(), 'Todas las marcas');
+    await brandFilter.selectOption(String(store.id));
+    assert.equal(await page.locator('.product-card').count(), 1);
+    await brandFilter.selectOption('');
+    await page.getByRole('button', { name: `Historial de precios de ${product.name}`, exact: true }).click();
+    await dialog().getByRole('columnheader', { name: 'Marca / origen', exact: true }).waitFor();
+    assert.equal(await dialog().getByRole('columnheader', { name: 'Supermercado / origen', exact: true }).count(), 0);
+    assert.doesNotMatch(await dialog().innerText(), /\bsupermercados?\b/iu);
+    await page.screenshot({ path: path.join(out, 'marcas-historial-movil.png') });
+    await close();
+    record('Filtro por marca e historial conservan IDs, datos y funcionamiento');
     await page.locator('.product-card').getByRole('button', { name: `Editar ${product.name}`, exact: true }).click();
     assert.equal(await dialog().getByLabel('Notas (opcional)', { exact: true }).inputValue(), notes);
     await dialog().getByRole('button', { name: '+ Crear categoría', exact: true }).click();
     assert.ok(await dialog().locator('.manager-item').count() > 0);
     assert.equal(await dialog().locator('.manager-list').getByText('Sin especificar', { exact: true }).count(), 0);
     await close();
-    await dialog().getByRole('button', { name: '+ Crear supermercado', exact: true }).click();
+    await dialog().getByRole('button', { name: '+ Crear marca', exact: true }).click();
     assert.equal(await dialog().locator('.manager-item').count(), 0);
-    await dialog().getByText('Todavía no hay supermercados.', { exact: true }).waitFor();
+    await dialog().getByText('Todavía no hay marcas.', { exact: true }).waitFor();
     await close();
     await dialog().getByRole('button', { name: 'Cancelar', exact: true }).click();
     record('Gestores anidados ocultan reservas sin quitarlas del formulario ni del catálogo');
@@ -91,13 +106,13 @@ const record = name => results.cases.push({ name, status: 'passed' });
     await page.reload();
     await page.waitForSelector('.day-card');
     await page.locator('#settings-button').click();
-    for (const [kind, title, emptyText] of [['categories', 'categorías', 'Todavía no hay categorías.'], ['supermarkets', 'supermercados', 'Todavía no hay supermercados.']]) {
+    for (const [kind, title, emptyText] of [['categories', 'categorías', 'Todavía no hay categorías.'], ['supermarkets', 'marcas', 'Todavía no hay marcas.']]) {
       await dialog().getByRole('button', { name: `Gestionar ${title}`, exact: true }).click();
       assert.equal(await dialog().locator('.manager-item').count(), 0);
       await dialog().getByText(emptyText, { exact: true }).waitFor();
       assert.equal(await dialog().locator('.manager-list').getByText('Sin especificar', { exact: true }).count(), 0);
       record(`${title}: lista vacía correcta cuando solo existe la reserva`);
-      const singular = kind === 'categories' ? 'categoría' : 'supermercado';
+      const singular = kind === 'categories' ? 'categoría' : 'marca';
       const name = `Prueba ${singular}`;
       await dialog().getByLabel('Nombre', { exact: true }).fill(name);
       await dialog().getByRole('button', { name: `Crear ${singular}`, exact: true }).click();
@@ -127,15 +142,19 @@ const record = name => results.cases.push({ name, status: 'passed' });
     await nav('products');
     assert.equal(await page.locator('#products-nav-count').textContent(), '1');
     assert.equal(await page.locator('#products-nav-count').isVisible(), true);
-    for (const label of ['Filtrar por categoría', 'Filtrar por supermercado']) {
+    for (const label of ['Filtrar por categoría', 'Filtrar por marca']) {
       assert.equal(await page.getByLabel(label, { exact: true }).locator('option', { hasText: 'Sin especificar' }).count(), 1);
     }
     record('Badge y filtros genéricos siguen funcionando tras gestionar metadatos');
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.screenshot({ path: path.join(out, 'marcas-catalogo-escritorio.png') });
     await nav('shopping');
     await page.locator('.item-name').click();
     await dialog().getByLabel('Nombre del producto', { exact: true }).waitFor();
     assert.equal(await dialog().locator('textarea').count(), 0);
+    await dialog().getByLabel('Marca', { exact: true }).waitFor();
+    assert.doesNotMatch(await dialog().innerText(), /\bsupermercados?\b/iu);
+    await page.screenshot({ path: path.join(out, 'editor-compra-escritorio.png') });
     await dialog().getByRole('button', { name: 'Cancelar', exact: true }).click();
     assert.equal((await json('GET', `products/${product.id}`)).notes, notes);
     record('Editor sin notas también en escritorio y datos finales conservados');

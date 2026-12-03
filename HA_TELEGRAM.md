@@ -83,7 +83,7 @@ Otras automatizaciones del bot pueden seguir activas para comandos distintos. Si
 
 Los IDs se ven en `/compra` y en **Gestionar platos** del menú. Las fechas visibles son DD/MM/YY; los comandos admiten ese formato (YY se interpreta como 2000–2099) y conservan ISO por compatibilidad. Las fechas relativas usan la fecha local de HA. `comida` equivale a `lunch`, `cena` a `dinner`; se admiten varios platos por franja. Editar/añadir desde el panel muestra el comando que debes enviar: no existe una conversación ilimitada que capture otros mensajes del bot.
 
-**Ambigüedad:** si hay productos coincidentes en varios supermercados, no se añade nada y aparecen botones de selección por ID y supermercado. Hay páginas si hay más opciones. Nunca se elige una tienda arbitraria. El catálogo se administra en la app, no desde Telegram.
+**Ambigüedad:** si hay productos coincidentes en varias marcas, no se añade nada y aparecen botones de selección por ID y marca. Hay páginas si hay más opciones. Nunca se elige una marca arbitraria. El catálogo se administra en la app, no desde Telegram.
 
 **Confirmaciones:** Quitar, Limpiar comprados y Vaciar compra siempre requieren pulsar un segundo botón de confirmación. Vaciar/limpiar solo elimina líneas de compra; conserva catálogo, historial y menú. Los botones de marcado fijan `checked=true/false`, no alternan a ciegas. −1 no elimina una línea al llegar al mínimo: el backend devuelve un error.
 
@@ -132,7 +132,7 @@ sequence:
 
 Las respuestas mantienen los objetos del backend. Cuando el backend devuelve una lista, se envuelve como `result`. `add_shopping` ambiguo devuelve **`status: choose`, `written: false`, `matches`**: no se ha escrito. Debes elegir un producto y volver a llamar con su `product_id`; no uses el primer candidato automáticamente. Los demás fallos se propagan como excepciones HA, no como supuestos éxitos. Los scripts son responsables de solicitar confirmación humana antes de establecer `confirm: true`.
 
-No hay proxy HTTP arbitrario, backup/restore por bridge, cambios de categorías/supermercados/catálogo, recetas ni acceso a archivos/secretos. La única creación de catálogo es la compra rápida genérica definida por el backend. Las escrituras no tienen reintentos automáticos. El cliente evita también el retry interno de aiohttp 3.14.5 para PUT/DELETE usando una sesión privada con `_retry_connection=False`; no modifica la sesión HTTP compartida de HA. Si se pierde una respuesta o falla Telegram después de escribir, consulta `/compra` o `/menu` **antes de repetir un comando**: la escritura podría haberse completado.
+No hay proxy HTTP arbitrario, backup/restore por bridge, cambios de categorías/marcas/catálogo, recetas ni acceso a archivos/secretos. La única creación de catálogo es la compra rápida genérica definida por el backend. Las escrituras no tienen reintentos automáticos. El cliente evita también el retry interno de aiohttp 3.14.5 para PUT/DELETE usando una sesión privada con `_retry_connection=False`; no modifica la sesión HTTP compartida de HA. Si se pierde una respuesta o falla Telegram después de escribir, consulta `/compra` o `/menu` **antes de repetir un comando**: la escritura podría haberse completado.
 
 ## 6. Rotar, desactivar y hacer copias
 
@@ -148,7 +148,7 @@ No hay proxy HTTP arbitrario, backup/restore por bridge, cambios de categorías/
 1. Con app 1.1.0, integración 1.2.0 y Core reiniciado, comprueba que aparece la entrada sin escribir URL ni clave y que `get_shopping` devuelve la lista correcta sin Telegram. Si partes de 1.0.0, verifica ID de entrada, datos y opciones/chats conservados. Una conexión antes desactivada debe seguir desactivada hasta pulsar Activar.
 2. Sin blueprint ni automatización activos para Menú y Compra, guarda entidad/chats en **Configurar → Telegram** y envía `/menuc`, `/compra` y `/menu semana`; comprueba el mismo bot/chat/tema de salida. Si actualizas desde 1.1.x con esas opciones ya autorizadas, comprueba que responde sin otra autorización. Vacía los campos y confirma que deja de responder; vuelve a configurarlos para seguir.
 3. Envía `/comprar 2 Producto de prueba`. Comprueba en Ingress una sola línea con cantidad 2. Prueba marcar, desmarcar y +1/−1.
-4. Si tienes el mismo nombre en dos supermercados, busca ese nombre y comprueba que se pregunta cuál antes de escribir.
+4. Si tienes el mismo nombre en dos marcas, busca ese nombre y comprueba que se pregunta cuál antes de escribir.
 5. Añade dos platos en la misma comida. Edita uno, confirma y comprueba que el otro queda intacto. Quita uno y comprueba que pide confirmación.
 6. Prueba Cancelar y después Limpiar comprados/Vaciar compra con datos de prueba; comprueba que catálogo y menú no cambian.
 7. En un grupo, otro usuario no debe poder usar tus botones, pero sí abrir su propio panel si el grupo está permitido. Un chat no permitido no recibe respuesta ni produce compras.

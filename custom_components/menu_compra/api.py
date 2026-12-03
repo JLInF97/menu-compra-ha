@@ -115,7 +115,7 @@ class BridgeClient:
             except (ValueError, UnicodeDecodeError):
                 raise BridgeError("El servidor no ha devuelto JSON válido.", response.status) from None
             if response.status == 409 and isinstance(data, dict) and data.get("status") == "choose":
-                raise ChoiceRequired("Hay varios productos. Elige su supermercado.", 409, data)
+                raise ChoiceRequired("Hay varios productos. Elige su marca.", 409, data)
             if response.status >= 400:
                 messages = {404: "El elemento ya no existe.", 409: "La operación entra en conflicto con los datos actuales.",
                             422: "Los datos no son válidos o se ha alcanzado un límite.",

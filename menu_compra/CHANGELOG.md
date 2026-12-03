@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Sin publicar · Supermercado → Marca
+
+- Cambio de nombre visible de «Supermercado» a «Marca» en catálogo, filtros, editores, gestores, historial y mensajes. Sin cambios de funcionamiento, tablas, campos de API, formato JSON ni datos existentes.
+- Desarrollo local pendiente de publicación; las versiones publicadas no se modifican.
+
 ## 1.1.0 — enlace automático con Home Assistant
 
 - En Supervisor, descubrimiento de la identidad real de la app y anuncio autenticado al componente personalizado: no hay que introducir URL ni copiar claves en el flujo normal. Sin host fijo, permisos ampliados de API, puertos publicados ni red del anfitrión.
