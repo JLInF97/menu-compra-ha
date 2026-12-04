@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from tools.build_release import INTEGRATION_VERSION
 
 yaml = pytest.importorskip("yaml")
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +33,7 @@ def blueprint():
 
 def test_manifest_translations_services_blueprint_are_consistent():
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["domain"] == "menu_compra" and manifest["version"] == "1.2.1"
+    assert manifest["domain"] == "menu_compra" and manifest["version"] == INTEGRATION_VERSION
     assert manifest["config_flow"] is True and manifest.get("single_config_entry", False) is False
     assert manifest["requirements"] == [] and set(manifest["after_dependencies"]) == {"hassio", "telegram_bot"}
     strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))

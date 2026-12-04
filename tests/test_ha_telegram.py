@@ -98,8 +98,14 @@ async def test_check_is_explicit_set_adjust_single_use_and_minimum_does_not_dele
         await b.client.quick_add("Pan")
         d = Driver(b.client)
         await d.command("/compra")
-        check, plus, minus = (d.sink.button(label) for label in ("Marcar", "+1", "−1"))
-        row_id = rows(await b.client.shopping())[0]["id"]
+        check = d.sink.button("Marcar")
+        assert all(label not in {"+1", "−1"} for row in d.sink.messages[-1]["inline_keyboard"] for label, _ in row)
+        row = rows(await b.client.shopping())[0]
+        row_id = row["id"]
+        # Compatibilidad de tickets de ajuste internos, sin exponer botones UI.
+        payload = {"item_id": row_id, "identity": tg.fingerprint(row, "row")}
+        plus = d.router._button(d.update("/compra"), "+1", "adjust", **payload, delta=1)[1]
+        minus = d.router._button(d.update("/compra"), "−1", "adjust", **payload, delta=-1)[1]
         # Cambio concurrente: el botón antiguo Marcar NO debe hacer toggle.
         await b.client.update_shopping(row_id, checked=True)
         await d.click(check)
@@ -111,7 +117,8 @@ async def test_check_is_explicit_set_adjust_single_use_and_minimum_does_not_dele
         await d.click(minus)
         assert float(rows(await b.client.shopping())[0]["quantity"]) == 1
         await d.command("/compra")
-        await d.click(d.sink.button("−1"))
+        minimum = d.router._button(d.update("/compra"), "−1", "adjust", **payload, delta=-1)[1]
+        await d.click(minimum)
         assert (await b.client.shopping())["count"] == 1
         assert "No se ha podido" in d.sink.messages[-1]["message"]
 
@@ -271,9 +278,10 @@ async def test_ttl_bounded_cache_pagination_and_send_failure_no_replay():
             await b.client.quick_add(f"Producto {n}")
         await d.command("/compra")
         button = d.sink.button("Marcar")
-        assert len(d.sink.messages[-1]["inline_keyboard"]) <= 8
-        await d.click(d.sink.button("▶"))
-        assert "página 2" in d.sink.messages[-1]["message"]
+        assert len(d.sink.messages[-1]["inline_keyboard"]) == 9
+        assert d.sink.messages[-1]["message"].count("☐") == 8
+        assert "página" not in d.sink.messages[-1]["message"]
+        assert not any(label in {"◀", "▶"} for row in d.sink.messages[-1]["inline_keyboard"] for label, _ in row)
         clock[0] += 601
         await d.click(button)
         assert "caducado" in d.sink.messages[-1]["message"]
@@ -308,3 +316,143 @@ def test_plain_text_and_utf16_chunks_do_not_interpret_markup():
     assert tg.parse_day("mañana", date(2026, 11, 16)).isoformat() == "2026-11-17"
     with pytest.raises(ValueError):
         tg.parse_day("20261116", date(2026, 11, 16))
+
+
+@pytest.mark.parametrize("quantity,unit,name,expected", [
+    (1, "ud", "Platano", "☐ Platano · Marca"),
+    (2, "ud", "Cebollas", "☐ 2x Cebollas · Marca"),
+    (1.4, "kg", "Pollo", "☐ 1,4kg x Pollo · Marca"),
+    (1, "kg", "Pollo", "☐ 1kg x Pollo · Marca"),
+    (1, "Unidades", "Café", "☐ Café · Marca"),
+    ("1.000", "UD.", "Piña", "☐ Piña · Marca"),
+    ("1E-3", "l", "Aceite", "☐ 0,001l x Aceite · Marca"),
+])
+def test_shopping_exact_spanish_lines(quantity, unit, name, expected):
+    assert tg.shopping_line({"quantity": quantity, "unit": unit, "product_name": name,
+                             "supermarket_name": "Marca", "checked": False}) == expected
+
+
+@pytest.mark.parametrize("text", ["Pan,", ",Pan", "Pan,,Leche", "Pan, ,Leche", "Pan, 0 Leche",
+                                    "Pan, -1 Leche", "Pan, 1e3 Leche", "Pan, NaN Leche", "Pan, 1. Leche",
+                                    "Pan, 1.0001 Leche", "Pan, 100001 Leche", "Pan, 2", "Pan, " + "ñ" * 181,
+                                    ", ".join(f"Producto {n}" for n in range(21))])
+@pytest.mark.anyio
+async def test_batch_prevalidation_never_writes_earlier_valid_segments(text):
+    async with real_backend() as b:
+        d = Driver(b.client)
+        await d.command("/comprar", *text.split())
+        assert (await b.client.shopping())["count"] == 0
+        assert await b.client.products() == []
+        assert "No se ha podido" in d.sink.messages[-1]["message"]
+
+
+@pytest.mark.anyio
+async def test_batch_utf8_decimal_and_multiple_ambiguities_keep_independent_names_quantities():
+    async with real_backend() as b:
+        brand = await ui(b, "POST", "supermarkets", {"name": "Marca explícita"})
+        for name in ("Leche", "Café"):
+            await create_product(b, name)
+            await create_product(b, name, shop_id=brand["id"])
+        d = Driver(b.client)
+        await d.command("/comprar", "2", "pan,", "1,4", "pollo,", "helado", "de", "chocolate,",
+                        "2,5", "Leche,", "0,5", "Café")
+        actual = {r["product_name"]: float(r["quantity"]) for r in rows(await b.client.shopping())}
+        assert actual == {"pan": 2, "pollo": 1.4, "helado de chocolate": 1}
+        choices = [m for m in d.sink.messages if m.get("inline_keyboard")]
+        assert len(choices) == 2
+        assert "2,5 × Leche" in choices[0]["message"]
+        assert "0,5 × Café" in choices[1]["message"]
+        coffee = d.sink.button("Marca explícita", message=choices[1])
+        milk = d.sink.button("Marca explícita", message=choices[0])
+        await d.click(coffee)
+        await d.click(milk)
+        actual = {r["product_name"]: (float(r["quantity"]), r["supermarket_name"]) for r in rows(await b.client.shopping())}
+        assert actual["Leche"] == (2.5, "Marca explícita")
+        assert actual["Café"] == (0.5, "Marca explícita")
+        await d.click(coffee)
+        assert next(r for r in rows(await b.client.shopping()) if r["product_name"] == "Café")["quantity"] == 0.5
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("long_names", [False, True])
+async def test_all_shopping_blocks_keep_original_ticket_rows_and_budgets(long_names):
+    async with real_backend() as b:
+        d = Driver(b.client)
+        for n in range(105 if not long_names else 24):
+            name = f"Producto {n:03d}" + ("😀" * 168 if long_names else "")
+            await b.client.quick_add(name)
+        original = rows(await b.client.shopping())
+        await d.command("/compra")
+        messages = list(d.sink.messages)
+        assert len(messages) > 1
+        mapped = []
+        for block_index, message in enumerate(messages):
+            assert tg.utf16_units(message["message"]) <= 4000
+            assert "página" not in message["message"] and "#" not in message["message"]
+            keyboard = message["inline_keyboard"]
+            assert sum(map(len, keyboard)) <= 100
+            assert all(len(row) <= 8 for row in keyboard)
+            lines = message["message"].splitlines()[1:]
+            controls = keyboard[:-1] if block_index == len(messages) - 1 else keyboard
+            assert len(controls) == len(lines)
+            assert bool(any(label == "Vaciar compra" for row in keyboard for label, _ in row)) == (block_index == len(messages) - 1)
+            for line, buttons in zip(lines, controls):
+                assert [label for label, _ in buttons] == ["Marcar", "Quitar"]
+                mark, remove = (d.router._tickets[nonce] for _, nonce in buttons)
+                assert mark.payload["snapshot"] == remove.payload["snapshot"] == line
+                assert mark.payload["ordinal"] == remove.payload["ordinal"] == len(mapped) + 1
+                mapped.append(mark.payload["item_id"])
+        assert mapped == [row["id"] for row in original]
+        # Borrar una fila anterior no debe desplazar el objetivo de un ticket.
+        last_remove = messages[-1]["inline_keyboard"][-2][1][1]
+        expected = d.router._tickets[last_remove].payload["item_id"]
+        await b.client.remove_shopping(original[0]["id"])
+        await d.click(last_remove)
+        await d.click(d.sink.button("confirmar"))
+        remaining = {row["id"] for row in rows(await b.client.shopping())}
+        assert expected not in remaining
+        assert len(remaining) == len(original) - 2
+
+
+@pytest.mark.anyio
+async def test_shopping_ticket_budget_is_explicit_complete_readonly_without_eviction():
+    async with real_backend() as b:
+        d = Driver(b.client)
+        for n in range(4):
+            await b.client.quick_add(f"Producto {n}")
+        d.router.MAX_TICKETS = 8  # 4 filas + limpiezas requerirían 10 tickets.
+        await d.command("/compra")
+        assert "modo solo lectura" in d.sink.messages[0]["message"]
+        assert "presupuesto" in d.sink.messages[0]["message"]
+        assert sum(m["message"].count("☐") for m in d.sink.messages) == 4
+        assert all(not m.get("inline_keyboard") for m in d.sink.messages)
+        assert not d.router._tickets
+
+
+@pytest.mark.anyio
+async def test_anomalous_oversized_row_is_complete_and_explicitly_without_actions():
+    # FIXTURE solo para una fila imposible por la validación real nombre<=180.
+    oversized = "😀" * 2400
+
+    class AnomalousShoppingFixture:
+        async def shopping(self):
+            return {"groups": [{"items": [{"id": 9, "product_id": 9, "product_name": oversized,
+                                             "unit": "ud", "quantity": 1, "checked": False,
+                                             "supermarket_name": "Marca"}]}]}
+
+    d = Driver(AnomalousShoppingFixture())
+    await d.command("/compra")
+    assert "sin botones" in d.sink.messages[0]["message"]
+    assert "aplicación" in d.sink.messages[0]["message"]
+    assert all(tg.utf16_units(m["message"]) <= 4000 for m in d.sink.messages)
+    assert oversized in "".join(m["message"] for m in d.sink.messages)
+    assert [ticket.op for ticket in d.router._tickets.values()] == ["ask_clear", "ask_clear"]
+
+
+def test_shopping_names_brand_and_units_are_one_line_without_changing_plain_menu():
+    row = {"product_name": "Pan\n☐ Falso", "supermarket_name": "Marca\t☐ Otra", "unit": "k\ng",
+           "quantity": 1, "checked": False}
+    line = tg.shopping_line(row)
+    assert "\n" not in line and "\t" not in line
+    assert line == "☐ 1k g x Pan ☐ Falso · Marca ☐ Otra"
+    assert tg.plain("Sopa\nCena") == "Sopa\nCena"

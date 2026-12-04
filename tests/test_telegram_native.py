@@ -65,14 +65,16 @@ async def test_native_compra_menu_callbacks_and_forum_keep_explicit_existing_bot
         d.emit("/compra")
         await d.idle()
         assert "Pan" in d.sink.messages[-1]["message"]
-        plus = d.sink.button("+1")
-        click = d.emit(callback=plus, msgid="native-query-001")
+        mark = d.sink.button("Marcar")
+        click = d.emit(callback=mark, msgid="native-query-001")
         await d.idle()
-        assert float(rows(await d.backend.client.shopping())[0]["quantity"]) == 2
+        assert rows(await d.backend.client.shopping())[0]["checked"] is True
+        assert float(rows(await d.backend.client.shopping())[0]["quantity"]) == 1
         assert d.sink.acknowledgements == [{"config_entry_id": BOT, "callback_query_id": "native-query-001"}]
         # Native + old service still share the same consumed ticket/dedup cache.
         await d.legacy(click)
-        assert float(rows(await d.backend.client.shopping())[0]["quantity"]) == 2
+        assert rows(await d.backend.client.shopping())[0]["checked"] is True
+        assert float(rows(await d.backend.client.shopping())[0]["quantity"]) == 1
         d.emit("/plato", ["2026-11-16", "comida", "Sopa", "nativa"])
         await d.idle()
         d.emit("/menu", ["2026-11-16"])
@@ -392,12 +394,13 @@ async def test_failed_callback_ack_does_not_replay_mutation_or_stop_next_command
         await d.idle()
         d.emit("/compra")
         await d.idle()
-        plus = d.sink.button("+1")
+        mark = d.sink.button("Marcar")
         d.sink.fail_ack = 1
-        event = d.emit(callback=plus, msgid="lost-ack")
+        event = d.emit(callback=mark, msgid="lost-ack")
         await d.idle()
         await d.legacy(event)
-        assert float(rows(await d.backend.client.shopping())[0]["quantity"]) == 2
+        assert rows(await d.backend.client.shopping())[0]["checked"] is True
+        assert float(rows(await d.backend.client.shopping())[0]["quantity"]) == 1
         d.emit("/menu", [])
         await d.idle()
         assert "Semana del" in d.sink.messages[-1]["message"]
@@ -405,7 +408,7 @@ async def test_failed_callback_ack_does_not_replay_mutation_or_stop_next_command
 
 
 @asynccontextmanager
-async def lose_first_write_response(backend):
+async def lose_first_write_response(backend, *, lose_write_number=1):
     """Real TCP forwarding proxy: backend commits; socket closes before response.
 
     Does not mock a backend response or method. Every request is forwarded to the
@@ -431,7 +434,7 @@ async def lose_first_write_response(backend):
                 raw = await response.read()
                 assert response.status < 400, raw
                 if method == "POST" and path == "/bridge/v1/shopping/quick-add" and sum(
-                    m == "POST" for m, _ in requests) == 1:
+                    m == "POST" for m, _ in requests) == lose_write_number:
                     return  # Real commit, deliberately no HTTP status/body delivered.
                 writer.write(f"HTTP/1.1 {response.status} OK\r\nContent-Type: application/json\r\nContent-Length: {len(raw)}\r\nConnection: close\r\n\r\n".encode() + raw)
                 await writer.drain()
@@ -467,6 +470,28 @@ async def test_real_tcp_response_loss_never_retries_committed_write_and_worker_c
             await d.idle()
             assert (await d.backend.client.shopping())["count"] == 2
             assert sum(method == "POST" for method, _ in proxy.requests) == 2
+            assert not d.listener.task.done()
+
+
+async def test_batch_real_tcp_middle_response_lost_reports_partial_and_unattempted_no_replay():
+    async with native_driver() as d:
+        async with lose_first_write_response(d.backend, lose_write_number=2) as proxy:
+            d.runtime.client.base_url = proxy.url
+            event = d.emit(args=["2", "Primero,", "1,4", "Interrumpido,", "No", "intentado"], msgid=902)
+            await d.idle()
+            actual = {row["product_name"]: float(row["quantity"]) for row in rows(await d.backend.client.shopping())}
+            assert actual == {"Primero": 2, "Interrumpido": 1.4}
+            message = d.sink.messages[-1]["message"]
+            assert "Añadidos confirmados: 2 × Primero" in message
+            assert "Interrumpido: 1,4 × Interrumpido" in message
+            assert "No intentados: 1 × No intentado" in message
+            assert "Comprueba el resultado en /compra" in message
+            assert "No repitas el lote entero" in message
+            await d.legacy(event)
+            d.emit(args=["2", "Primero,", "1,4", "Interrumpido,", "No", "intentado"], msgid=902)
+            await d.idle()
+            assert sum(method == "POST" for method, _ in proxy.requests) == 2
+            assert {row["product_name"]: float(row["quantity"]) for row in rows(await d.backend.client.shopping())} == actual
             assert not d.listener.task.done()
 
 

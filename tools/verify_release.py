@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, validate_archive,  # noqa: E402
+from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, REQUIRES_APP_UPDATE, validate_archive,  # noqa: E402
                                  validate_ha_archive, validate_source_archive)
 
 INTEGRATION_TESTS = ["tests/test_ha_client.py", "tests/test_ha_telegram.py",
@@ -147,7 +147,8 @@ def main():
             p.relative_to(component) for p in component.rglob('*') if p.is_file()}
         manifest = json.loads((component / 'manifest.json').read_text(encoding='utf-8'))
         assert manifest['version'] == INTEGRATION_VERSION
-        print(json.dumps({'zip': str(integration), 'crc': 'ok', 'manifest': manifest['version'], 'app_version': APP_VERSION, 'matches_source': True,
+        print(json.dumps({'zip': str(integration), 'crc': 'ok', 'manifest': manifest['version'], 'app_version': APP_VERSION,
+                          'requires_app_update': REQUIRES_APP_UPDATE, 'matches_source': True,
                           'sha256': sha256(integration.read_bytes()).hexdigest()}), flush=True)
         subprocess.run([sys.executable, "-c", SMOKE, str(scratch / "installer" / "menu_compra"), str(scratch / "probe-data")], check=True)
         source_env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')

@@ -24,6 +24,11 @@ HELP = ("Menú y Compra\n"
         "/menuc o /ayudamenu: panel y ayuda\n"
         "/compra: lista y botones\n"
         "/comprar [cantidad] nombre: añadir (precio 0 si es nuevo)\n"
+        "Varios productos separados por comas (máximo 20):\n"
+        "/comprar 2 pan, 1,4 pollo, helado de chocolate\n"
+        "La coma decimal solo se admite en la cantidad inicial; no se admiten nombres con comas. "
+        "Se valida todo antes de empezar, pero cada producto se guarda por separado. "
+        "Si falla, comprueba /compra y no repitas el lote entero.\n"
         "/menu [DD/MM/YY]: semana actual o la que contiene esa fecha\n"
         "/plato FECHA comida|cena TEXTO: añade un plato independiente\n"
         "/editarplato ID TEXTO: cambia solo ese plato\n"
@@ -82,19 +87,69 @@ def parse_day(value: str, today: date) -> date:
 def parse_buy(args: list[str]) -> tuple[float, str]:
     if not args:
         raise ValueError("Uso: /comprar [cantidad] nombre")
+    args = list(args)
     quantity = Decimal(1)
-    # No interpretar «2% leche» como cantidad. Sí rechazar cantidades inválidas.
-    if re.fullmatch(r"[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)", args[0]):
+    token = args[0]
+    # «2% leche» sigue siendo un nombre, no una cantidad.
+    if re.fullmatch(r"[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)", token):
         try:
             quantity = Decimal(args.pop(0).replace(",", "."))
         except InvalidOperation:
             raise ValueError("Cantidad no válida") from None
+    elif (re.fullmatch(r"[+-]?(?:[0-9][0-9.,eE+-]*|[.,][0-9.,eE+-]*)", token)
+          or token.casefold().lstrip("+-") in {"nan", "snan", "inf", "infinity", "∞"}):
+        raise ValueError("Cantidad no válida: usa un número decimal, sin exponentes")
     if not quantity.is_finite() or quantity <= 0 or quantity > 100000 or quantity.as_tuple().exponent < -3:
         raise ValueError("Cantidad: mayor que 0, hasta 100000 y con un máximo de 3 decimales")
     name = " ".join(args).strip()
     if not name or len(name) > 180:
         raise ValueError("Indica un nombre de producto de 1 a 180 caracteres")
     return float(quantity), name
+
+
+def parse_buy_many(args: list[str]) -> list[tuple[float, str]]:
+    """Comas separadoras salvo la coma de una cantidad inicial (p. ej. 1,4)."""
+    text = " ".join(args).strip()
+    segments, start = [], 0
+    for pos, char in enumerate(text):
+        if char != ",":
+            continue
+        prefix = text[start:pos].strip()
+        if (re.fullmatch(r"[+-]?[0-9]+", prefix)
+                and pos + 1 < len(text) and text[pos + 1] in "0123456789"):
+            continue
+        segments.append(text[start:pos].strip())
+        start = pos + 1
+    segments.append(text[start:].strip())
+    if len(segments) > 20:
+        raise ValueError("Máximo 20 productos por /comprar; no se ha añadido ninguno")
+    if any(not segment for segment in segments):
+        raise ValueError("Indica productos sin segmentos vacíos ni comas al principio o al final; no se ha añadido ninguno")
+    # Construir la lista completa antes de permitir cualquier escritura.
+    return [parse_buy(segment.split()) for segment in segments]
+
+
+def decimal_es(value: Any) -> str:
+    number = Decimal(str(value))
+    if not number.is_finite():
+        raise ValueError("Cantidad no válida")
+    text = format(number, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def shopping_line(row: dict) -> str:
+    unit = str(row["unit"]).strip()
+    is_unit = unit.casefold().rstrip(".") in {"ud", "uds", "u", "unidad", "unidades"}
+    quantity = decimal_es(row["quantity"])
+    prefix = ("" if Decimal(str(row["quantity"])) == 1 else f"{quantity}x ") if is_unit else f"{quantity}{unit} x "
+    # Un nombre con saltos de línea no puede fingir otra fila del panel.
+    return " ".join(plain(f"{'☑' if row['checked'] else '☐'} {prefix}{row['product_name']} · {row['supermarket_name']}").split())
+
+
+def utf16_units(text: str) -> int:
+    return sum(2 if ord(char) > 0xFFFF else 1 for char in text)
 
 
 def fingerprint(record: dict, kind: str) -> str:
@@ -261,8 +316,7 @@ class TelegramRouter:
         elif command == "/compra":
             await self._shopping(u)
         elif command == "/comprar":
-            quantity, name = parse_buy(args)
-            await self._buy(u, name, quantity)
+            await self._buy_many(u, parse_buy_many(args))
         elif command == "/menu":
             if len(args) > 1:
                 raise ValueError("Uso: /menu [DD/MM/YY]")
@@ -298,6 +352,27 @@ class TelegramRouter:
         if not text or len(text) > 1000:
             raise ValueError("El plato debe tener de 1 a 1000 caracteres")
 
+    async def _buy_many(self, u, products):
+        added, pending = [], []
+        for index, (quantity, name) in enumerate(products):
+            label = f"{decimal_es(quantity)} × {name}"
+            try:
+                success = await self._buy(u, name, quantity)
+            except BridgeError as err:
+                # Cada POST tiene su propia transacción. Incluso un error de
+                # respuesta puede seguir a un commit: nunca repetir este lote.
+                lines = ["Compra interrumpida; no se ha reintentado.",
+                         "Añadidos confirmados: " + ("; ".join(added) or "ninguno"),
+                         f"Interrumpido: {label}. {err}",
+                         "No intentados: " + ("; ".join(f"{decimal_es(q)} × {n}" for q, n in products[index + 1:]) or "ninguno")]
+                if pending:
+                    lines.append("Pendientes de elegir marca (sin añadir): " + "; ".join(pending))
+                lines.append("Comprueba el resultado en /compra: la respuesta de una escritura puede haberse perdido. "
+                             "No repitas el lote entero; añadirías duplicados. Repite solo los productos pendientes tras comprobarlos.")
+                await self._say(u, "\n".join(lines))
+                return
+            (added if success else pending).append(label)
+
     async def _buy(self, u, name, quantity, product_id=None):
         try:
             await self.client.quick_add(name, quantity, product_id)
@@ -307,14 +382,15 @@ class TelegramRouter:
                 raise BridgeError("No hay coincidencias seleccionables; vuelve a buscar.") from None
             # Hasta 20 por panel y páginas: nunca truncar alternativas en silencio.
             await self._choices(u, matches, name, quantity, 0)
-            return
-        await self._say(u, f"Añadido: {quantity:g} × {name}. Consulta /compra.")
+            return False
+        await self._say(u, f"Añadido: {decimal_es(quantity)} × {name}. Consulta /compra.")
+        return True
 
     async def _choices(self, u, matches, name, quantity, page):
         start = page * 20
         keys = []
         for product in matches[start:start + 20]:
-            keys.append([self._button(u, f"{product['name']} · {product['supermarket_name']} (#{product['id']})", "choose",
+            keys.append([self._button(u, f"{product['name']} · {product['supermarket_name']}", "choose",
                                       product_id=product["id"], identity=fingerprint(product, "product"), name=name, quantity=quantity)])
         nav = []
         for label, target in (("Anteriores", page - 1), ("Más opciones", page + 1)):
@@ -322,30 +398,69 @@ class TelegramRouter:
                 nav.append(self._button(u, label, "choices", matches=matches, name=name, quantity=quantity, page=target))
         if nav:
             keys.append(nav)
-        await self._say(u, "Hay varios productos. Elige la marca exacta (no se ha añadido nada):", keys)
+        await self._say(u, f"Hay varios productos para {decimal_es(quantity)} × {name}. "
+                        "Elige la marca exacta (este producto aún no se ha añadido):", keys)
 
-    async def _shopping(self, u, page=0):
-        data = await self.client.shopping()
-        rows = shopping_rows(data)
-        page = max(0, min(page, max(0, (len(rows) - 1) // self.PAGE)))
-        lines = [f"Compra: {data['checked_count']}/{data['count']} comprados · página {page + 1}"]
-        keys = []
-        for row in rows[page * self.PAGE:(page + 1) * self.PAGE]:
-            item_id, identity = row["id"], fingerprint(row, "row")
-            lines.append(f"{'☑' if row['checked'] else '☐'} #{item_id} · {row['quantity']} {row['unit']} · {row['product_name']} · {row['supermarket_name']}")
-            keys.append([self._button(u, f"#{item_id} {'Desmarcar' if row['checked'] else 'Marcar'}", "check", item_id=item_id, identity=identity, checked=not row["checked"]),
-                         self._button(u, "−1", "adjust", item_id=item_id, identity=identity, delta=-1),
-                         self._button(u, "+1", "adjust", item_id=item_id, identity=identity, delta=1),
-                         self._button(u, "Quitar", "ask_row", item_id=item_id, identity=identity)])
-        nav = []
-        for label, target in (("◀", page - 1), ("▶", page + 1)):
-            if 0 <= target * self.PAGE < len(rows):
-                nav.append(self._button(u, label, "shopping", page=target))
-        if nav:
-            keys.append(nav)
+    async def _shopping(self, u):
+        rows = shopping_rows(await self.client.shopping())
+        if 2 * len(rows) + 2 > self.MAX_TICKETS:
+            # Un panel no puede expulsar sus propios tickets mientras se envía.
+            # Mantener memoria acotada sin omitir filas ni publicar botones muertos.
+            await self._say(u, "La lista completa se envía en modo solo lectura porque supera el presupuesto seguro "
+                            "de botones. No hay acciones en estos bloques; gestiona la compra en la aplicación.")
+            lines, units = ["Compra:"], utf16_units("Compra:")
+            for row in rows:
+                line = shopping_line(row)
+                size = utf16_units(line) + 1
+                if units + size > 4000:
+                    if len(lines) > 1:
+                        await self._say(u, "\n".join(lines))
+                    lines, units = ["Compra:"], utf16_units("Compra:")
+                if units + size > 4000:
+                    await self._say(u, line)
+                else:
+                    lines.append(line)
+                    units += size
+            if len(lines) > 1:
+                await self._say(u, "\n".join(lines))
+            return
+        # Se empaqueta la misma instantánea que origina cada ticket: nunca se
+        # deduce un ID a partir de la posición de una lista leída al pulsar.
+        lines, keys, units = ["Compra:" if rows else "La compra está vacía."], [], 0
+        units = utf16_units(lines[0])
+
+        async def flush():
+            nonlocal lines, keys, units
+            await self._say(u, "\n".join(lines), keys)
+            lines, keys, units = ["Compra:"], [], utf16_units("Compra:")
+
+        for ordinal, row in enumerate(rows, 1):
+            line = shopping_line(row)
+            size = utf16_units(line) + 1
+            # El backend limita nombre a 180 y unidad a 20 caracteres. Una fila
+            # heredada/anómala mayor no se recorta ni recibe botones ambiguos.
+            if size + utf16_units("Compra:") > 4000:
+                if keys:
+                    await flush()
+                await self._say(u, "Esta línea supera el tamaño seguro de Telegram; se envía completa en fragmentos, "
+                                "sin botones para evitar confusiones. Gestiona este producto en la aplicación.")
+                await self._say(u, line)
+                continue
+            if units + size > 4000 or len(keys) >= 50:
+                await flush()
+            payload = {"item_id": row["id"], "identity": fingerprint(row, "row"),
+                       "ordinal": ordinal, "snapshot": line}
+            lines.append(line)
+            units += size
+            keys.append([self._button(u, "Desmarcar" if row["checked"] else "Marcar", "check",
+                                      **payload, checked=not row["checked"]),
+                         self._button(u, "Quitar", "ask_row", **payload)])
+        # Reservar dos botones para las limpiezas, exclusivamente al final.
+        if len(keys) >= 50:
+            await flush()
         keys.append([self._button(u, "Limpiar comprados", "ask_clear", checked_only=True),
                      self._button(u, "Vaciar compra", "ask_clear", checked_only=False)])
-        await self._say(u, "\n".join(lines) if rows else "La compra está vacía.", keys)
+        await self._say(u, "\n".join(lines), keys)
 
     async def _menu(self, u, day):
         selected = date.fromisoformat(day)
@@ -464,7 +579,7 @@ class TelegramRouter:
         elif op in ("check", "adjust", "ask_row", "remove_row"):
             row = await self._row(p["item_id"], p["identity"])
             if op == "ask_row":
-                await self._confirm(u, f"¿Quitar de la compra {row['product_name']}? El catálogo no cambia.", "remove_row", **p)
+                await self._confirm(u, f"¿Quitar de la compra esta línea?\n{p.get('snapshot', shopping_line(row))}\nEl catálogo no cambia.", "remove_row", **p)
                 return
             if op == "check":
                 await self.client.update_shopping(p["item_id"], checked=p["checked"])

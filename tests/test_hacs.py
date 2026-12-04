@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from tools.check_hacs import COMPONENT_PATH, ROOT, check, png_size
+from tools.build_release import INTEGRATION_VERSION
 
 
 @pytest.fixture
@@ -24,7 +25,7 @@ def checkout_fixture(tmp_path):
 
 def test_local_distribution_contract_and_separate_versions():
     report = check()
-    assert report["integration_version"] == "1.2.1"
+    assert report["integration_version"] == INTEGRATION_VERSION
     assert report["minimum_homeassistant"] == "2026.11.1"
     assert report["app_installed"] is False
     assert report["blueprint_installed"] is False
@@ -36,7 +37,7 @@ def test_local_distribution_contract_and_separate_versions():
     assert config["version"] == "1.1.1", "La app y la integración conservan versiones independientes"
 
 
-@pytest.mark.parametrize("version", ["1.2.0", "1.2.1", "1.2.1b1", "1.2.1a2", "1.2.1rc1"])
+@pytest.mark.parametrize("version", ["1.2.0", "1.2.1", "1.2.1b1", "1.2.1a2", "1.2.1rc1", "1.3.0b1", "1.3.0"])
 def test_pep440_stable_and_prerelease_versions_are_accepted(checkout_fixture, version):
     target = checkout_fixture / COMPONENT_PATH / "manifest.json"
     manifest = json.loads(target.read_text(encoding="utf-8"))
@@ -150,7 +151,7 @@ def test_cli_works_without_site_packages_or_installed_dependencies():
         cwd=ROOT, text=True, encoding="utf-8", capture_output=True,
     )
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["integration_version"] == "1.2.1"
+    assert json.loads(result.stdout)["integration_version"] == INTEGRATION_VERSION
 
 
 def test_cli_rejects_incomplete_checkout(tmp_path):

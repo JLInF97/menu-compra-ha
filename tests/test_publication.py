@@ -3,8 +3,9 @@ import json
 import zipfile
 
 import yaml
+from packaging.version import Version
 
-from tools.build_release import ROOT, REQUIRED, HA_REQUIRED, build_archive, collect_files
+from tools.build_release import ROOT, REQUIRED, HA_REQUIRED, INTEGRATION_VERSION, build_archive, collect_files
 
 
 def test_mit_is_included_in_both_distributed_components():
@@ -24,7 +25,8 @@ def test_public_repository_metadata_and_documentation():
     config = yaml.safe_load((ROOT / 'menu_compra/config.yaml').read_text(encoding='utf-8'))
     assert config['url'] == url and config['slug'] == 'menu_compra'
     manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
-    assert manifest['documentation'] == url + '/blob/main/HA_TELEGRAM.md'
+    docs_ref = 'feat/telegram-compra-1.3.0' if Version(INTEGRATION_VERSION).is_prerelease else 'main'
+    assert manifest['documentation'] == url + f'/blob/{docs_ref}/HA_TELEGRAM.md'
     assert manifest['issue_tracker'] == url + '/issues' and manifest['codeowners'] == ['@JLInF97']
     assert json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['license'] == 'MIT'
 

@@ -10,11 +10,18 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 APP_VERSION = "1.1.1"
 INTEGRATION_VERSION = json.loads((ROOT / "custom_components/menu_compra/manifest.json").read_text(encoding="utf-8"))["version"]
+# Alcance de esta entrega (también su promoción): solo integración. No deducir
+# una actualización de app de su versión ni de generar su ZIP para regresión CI.
+REQUIRES_APP_UPDATE = False
 # Compatibilidad: VERSION siempre identifica la integración, nunca la app.
 VERSION = INTEGRATION_VERSION
-INTEGRATION_DOCS = {"INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "BETA.md", "LICENSE"}
-SOURCE_REQUIRED = ["hacs.json", "INSTALACION.md", ".github/workflows/hacs.yml",
+INTEGRATION_DOCS = {"INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "BETA.md", "PUBLICAR.md", "LICENSE"}
+SOURCE_REQUIRED = ["hacs.json", "INSTALACION.md", "PUBLICAR.md", ".github/workflows/hacs.yml",
                    "custom_components/menu_compra/brand/icon.png", "custom_components/menu_compra/brand/logo.png"]
+PUBLICATION_GUIDES = ("PUBLICAR.md", "docs/PUBLICAR.md")
+# PUBLICAR.md es obligatorio; una ubicación adicional y la herramienta pública
+# se incorporan al contrato fuente cuando existen en el checkout.
+SOURCE_REQUIRED += [name for name in ("docs/PUBLICAR.md", "tools/promote_beta.py") if (ROOT / name).is_file()]
 REQUIRED = [
     "menu_compra/config.yaml", "menu_compra/Dockerfile", "menu_compra/run.sh", "menu_compra/LICENSE",
     "menu_compra/requirements.txt", "menu_compra/app/__init__.py", "menu_compra/app/main.py", "menu_compra/app/db.py",
@@ -37,7 +44,7 @@ HA_REQUIRED = ["custom_components/menu_compra/__init__.py", "custom_components/m
                "custom_components/menu_compra/telegram_listener.py",
                "custom_components/menu_compra/services.py",
                "custom_components/menu_compra/strings.json", "custom_components/menu_compra/translations/es.json",
-               "blueprints/automation/menu_compra/telegram.yaml", "INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "LICENSE"]
+               "blueprints/automation/menu_compra/telegram.yaml", "INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "PUBLICAR.md", "LICENSE"]
 
 
 def collect_files(root=ROOT):
@@ -53,7 +60,7 @@ def collect_files(root=ROOT):
         path = root / filename
         if path.exists():
             files.append(path)
-    for filename in ("INSTALACION.md", "hacs.json", "BETA.md"):
+    for filename in ("INSTALACION.md", "hacs.json", "BETA.md", *PUBLICATION_GUIDES):
         path = root / filename
         if path.is_file() and not path.is_symlink():
             files.append(path)
@@ -191,7 +198,7 @@ def main():
     installer = build_archive(args.output_dir / f"menu-compra-ha-{APP_VERSION}-instalar.zip", addon_files)
     ha = build_archive(args.output_dir / f"menu-compra-ha-{INTEGRATION_VERSION}-integracion.zip", integration_files(files), kind="ha")
     print(json.dumps({"version": VERSION, "app_version": APP_VERSION, "integration_version": INTEGRATION_VERSION,
-                      "requires_app_update": True, "artifacts": [installer, ha, source]}, ensure_ascii=False, indent=2))
+                      "requires_app_update": REQUIRES_APP_UPDATE, "artifacts": [installer, ha, source]}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

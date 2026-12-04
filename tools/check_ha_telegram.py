@@ -43,6 +43,15 @@ async def run(component_dir: Path) -> dict:
     checks = []
     sends = []
     server = web.Application()
+    # Datos HTTP explícitamente fixture: Core y sus helpers sí son reales.
+    fixture_rows = [
+        {'id': 42, 'product_id': 1042, 'product_name': 'Platano', 'quantity': 1, 'unit': 'ud', 'checked': False, 'supermarket_name': 'Marca'},
+        {'id': 7, 'product_id': 1007, 'product_name': 'Cebollas', 'quantity': 2, 'unit': 'ud', 'checked': False, 'supermarket_name': 'Marca'},
+        {'id': 93, 'product_id': 1093, 'product_name': 'Pollo', 'quantity': 1.4, 'unit': 'kg', 'checked': False, 'supermarket_name': 'Marca'},
+        *[{'id': 100 + n, 'product_id': 1100 + n, 'product_name': f'Producto fixture {n}', 'quantity': 1,
+           'unit': 'ud', 'checked': False, 'supermarket_name': 'Marca'} for n in range(4, 9)],
+    ]
+    fixture_patches, fixture_buys = [], []
 
     def origin(request):
         is_stable = request.transport.get_extra_info('sockname')[1] == stable_port
@@ -54,10 +63,31 @@ async def run(component_dir: Path) -> dict:
 
     async def shopping(request):
         # Frontera HTTP explícita, no se presenta como backend/SQLite real.
-        return web.json_response({'probe_origin_fixture': origin(request), 'groups': [], 'count': 0})
+        source = origin(request)
+        rows = fixture_rows if source == 'beta' else []
+        return web.json_response({'probe_origin_fixture': source,
+                                  'groups': [{'items': rows}] if rows else [], 'count': len(rows),
+                                  'checked_count': sum(row['checked'] for row in rows)})
+
+    async def patch_shopping(request):
+        assert origin(request) == 'beta'
+        item_id, fields = int(request.match_info['item_id']), await request.json()
+        assert fields == {'checked': True}
+        row = next(item for item in fixture_rows if item['id'] == item_id)
+        fixture_patches.append((item_id, fields))
+        row.update(fields)
+        return web.json_response(row)
+
+    async def quick_add(request):
+        assert origin(request) == 'beta'
+        data = await request.json()
+        fixture_buys.append((data['name'], data['quantity']))
+        return web.json_response({'status': 'added', 'name': data['name'], 'quantity': data['quantity']})
 
     server.router.add_get('/bridge/v1/health', health)
     server.router.add_get('/bridge/v1/shopping', shopping)
+    server.router.add_patch('/bridge/v1/shopping/items/{item_id}', patch_shopping)
+    server.router.add_post('/bridge/v1/shopping/quick-add', quick_add)
     runner = web.AppRunner(server, access_log=None)
     await runner.setup()
     site = web.TCPSite(runner, '127.0.0.1', 0)
@@ -214,6 +244,42 @@ async def run(component_dir: Path) -> dict:
             assert sorted(send['chat_id'] for send in sends[before_sends:]) == [77, 78]
             checks.append('multiple-origins-credentials-services-and-telegram-chats-remain-scoped')
 
+            # Nuevos comandos atraviesan la entidad, listener y cliente HTTP reales.
+            before_sends = len(sends)
+            shopping_command = attrs(9)
+            shopping_command.update(command='/compra', args=[])
+            hass.states.async_set(entity, stamp(), shopping_command)
+            await hass.async_block_till_done()
+            for target in (entry, stable_entry):
+                await asyncio.wait_for(target.runtime_data.listener.async_wait_idle(), timeout=10)
+            panel = next(message for message in sends[before_sends:] if '☐ Platano · Marca' in message.get('message', ''))
+            assert '☐ 2x Cebollas · Marca' in panel['message']
+            assert '☐ 1,4kg x Pollo · Marca' in panel['message']
+            assert 'Producto fixture 8' in panel['message'] and '#' not in panel['message']
+            assert 'página' not in panel['message'] and 'comprados' not in panel['message']
+            assert [button[0] for button in panel['inline_keyboard'][2]] == ['Marcar', 'Quitar']
+            checks.append('native-shopping-renders-all-rows-with-compact-quantities-without-pagination')
+
+            callback_attrs = {'event_type': 'telegram_callback', 'id': 'explicit-compact-third-row',
+                              'chat_id': 77, 'user_id': 77, 'data': panel['inline_keyboard'][2][0][1],
+                              'bot': {'config_entry_id': bot.entry_id, 'username': 'explicit_probe_bot'}}
+            hass.states.async_set(entity, stamp(), callback_attrs)
+            await hass.async_block_till_done()
+            for target in (entry, stable_entry):
+                await asyncio.wait_for(target.runtime_data.listener.async_wait_idle(), timeout=10)
+            assert fixture_patches == [(93, {'checked': True})]
+            assert [row['checked'] for row in fixture_rows] == [False, False, True, False, False, False, False, False]
+            checks.append('native-third-row-button-targets-snapshot-id-not-visible-position-as-id')
+
+            buy_command = attrs(11)
+            buy_command.update(command='/comprar', args=['pan,', 'helado', 'de', 'chocolate,', 'pollo'])
+            hass.states.async_set(entity, stamp(), buy_command)
+            await hass.async_block_till_done()
+            for target in (entry, stable_entry):
+                await asyncio.wait_for(target.runtime_data.listener.async_wait_idle(), timeout=10)
+            assert fixture_buys == [('pan', 1), ('helado de chocolate', 1), ('pollo', 1)]
+            checks.append('native-comma-buy-command-dispatches-each-product-once-to-correct-origin')
+
             beta_listener = entry.runtime_data.listener
             assert beta_listener is not None
             assert await component.async_unload_entry(hass, entry)
@@ -222,8 +288,8 @@ async def run(component_dir: Path) -> dict:
             assert hass.services.has_service('menu_compra', 'get_shopping')
             assert stable_entry.entry_id in hass.data['menu_compra']
             before_sends = len(sends)
-            hass.states.async_set(entity, stamp(), attrs(9, chat=77))
-            hass.states.async_set(entity, stamp(), attrs(10, chat=78))
+            hass.states.async_set(entity, stamp(), attrs(13, chat=77))
+            hass.states.async_set(entity, stamp(), attrs(14, chat=78))
             await hass.async_block_till_done()
             await asyncio.wait_for(stable_entry.runtime_data.listener.async_wait_idle(), timeout=10)
             assert len(sends) == before_sends + 1 and sends[-1]['chat_id'] == 78
@@ -243,6 +309,7 @@ async def run(component_dir: Path) -> dict:
     return {'success': True, 'core_version': '2026.11.1', 'real_core_helpers_and_registries': True,
             'real_telegram_delivery': False, 'real_user_home_assistant': False,
             'bot_config_entry_fixture': True, 'http_health_fixture': True,
+            'http_shopping_and_writes_fixture': True,
             'loopback_dns_resolver_fixture': True,
             'outgoing_service_sink_fixture': True, 'checks': checks, 'check_count': len(checks)}
 

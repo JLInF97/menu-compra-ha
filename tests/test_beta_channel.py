@@ -35,6 +35,7 @@ import yaml
 from app.main import create_app
 from supervisor_fixture_app import FIXTURE_TOKEN, SupervisorFixture
 from test_ha_support import api, pure_module
+from tools.build_release import INTEGRATION_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 STABLE_REPOSITORY = "https://github.com/JLInF97/menu-compra-ha"
@@ -230,13 +231,15 @@ def test_stable_promotion_metadata_keeps_install_contract_without_extra_privileg
     assert "#beta" not in repository["url"]
 
 
-def test_single_hacs_component_stable_promotion_manifest_and_real_local_validator():
+def test_single_hacs_component_current_manifest_and_real_local_validator():
     manifest = json.loads((ROOT / "custom_components/menu_compra/manifest.json").read_text(encoding="utf-8"))
     assert manifest["domain"] == "menu_compra" and manifest["name"] == "Menú y Compra"
-    assert manifest["version"] == "1.2.1"
+    assert manifest["version"] == INTEGRATION_VERSION
     version = Version(manifest["version"])
-    assert version.is_prerelease is False
-    assert version > Version("1.2.1b1") > Version("1.2.0")
+    assert str(version) == INTEGRATION_VERSION
+    assert version.release == (1, 3, 0) and version.pre in (("b", 1), None)
+    assert not version.local and not version.is_devrelease and not version.is_postrelease
+    assert version > Version("1.2.1") > Version("1.2.1b1") > Version("1.2.0")
     app_version = Version(yaml.safe_load((ROOT / "menu_compra/config.yaml").read_text(encoding="utf-8"))["version"])
     assert app_version.is_prerelease is False
     assert app_version > Version("1.1.1b1") > Version("1.1.0")

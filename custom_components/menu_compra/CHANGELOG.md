@@ -1,5 +1,15 @@
 # Cambios de la integración Menú y Compra
 
+## 1.3.0b1 · BETA solo de integración
+
+- Compra Telegram compacta: 1ud → nombre sin prefijo, 2ud → `2x nombre`, 1.4kg → `1,4kg x nombre`; conserva marcar/desmarcar y quitar con confirmación, sin IDs públicos, contadores ni botones ±1. Sin paginación manual: división automática por texto (máximo Telegram 4096 caracteres, con margen UTF-16) y presupuesto conservador de implementación de 100 botones por mensaje. Si se agota el presupuesto global de tickets, se envía la lista completa en modo solo lectura, sin botones muertos ni filas omitidas.
+- `/comprar leche, 2 pan, 1,4 manzanas`: hasta 20 productos, cantidades independientes y decimales con coma o punto. Sintaxis completa validada antes de escribir; después procesamiento por producto, elecciones de marca y errores parciales. Un fallo de backend detiene el resto e informa de añadidos, interrumpido y no intentados; no es un lote atómico y no revierte éxitos previos. Consultar la compra antes de repetir tras perder una respuesta.
+- Los botones se corresponden en orden con las filas del snapshot, sin números visibles: el tercer Marcar actúa sobre su tercer producto. No se resuelven de nuevo por posición. Nonces opacos, TTL de 10 minutos, actor/chat/bot/tema, deduplicación, confirmaciones e identidad revalidada se conservan; no se añaden garantías de atomicidad.
+- La app normal permanece **1.1.1**, sin actualizar ni modificar ningún archivo, identidad o dato. Sin app Beta, sin `#beta`, sin migración: SQLite 4, JSON 3, bridge v1 y claves `supermarket*` intactos. `requires_app_update: false` también para la promoción de esta entrega.
+- Opt-in Marketplace/HACS: habilitar primero la entidad Pre-release, después encender el interruptor, instalar **1.3.0b1** y reiniciar Core. Un único dominio atiende todas las entradas. Para volver, instalar explícitamente la última estable y reiniciar; apagar Pre-release no baja de versión ni revierte datos.
+- Prerelease `v1.3.0b1`, `prerelease: true`, `make_latest: false`; la estable 1.2.1/latest, `main`, app y `repository.yaml` no se alteran. Assets: integración, fuentes y SHA256, sin nuevo instalador de app; CI puede construirlo para regresión. [Guía beta](../../BETA.md) · [Publicación autónoma](../../PUBLICAR.md).
+- Consultar disponibilidad y CI de la release concreta. Estas notas no acreditan publicación, CI nueva ni validación real de HA/Telegram; el historial siguiente se conserva.
+
 ## 1.2.1 · estable
 
 - Promoción de integración 1.2.1b1 a estable: textos «Marca» en Telegram y acciones, sin migración ni cambios de datos, claves legacy `supermarket*`, protocolo o comportamiento respecto a la beta.

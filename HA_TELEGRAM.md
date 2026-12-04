@@ -1,12 +1,20 @@
 # Menú y Compra · Home Assistant y Telegram
 
-**Estable: integración 1.2.1 · app 1.1.1 · Core 2026.11.1 o posterior.** «Marca» cambia solo la presentación: sin migración; conserva claves `supermarket*`, IDs y valores. Las entradas separadas por origen mantienen el comportamiento de la beta.
+**Beta de integración 1.3.0b1 · app normal estable 1.1.1, sin actualizarla · Core 2026.11.1 o posterior.** Solo cambia Telegram: compra compacta y lotes por comas. No requiere app Beta ni repositorio `#beta`. La integración estable de referencia sigue en **1.2.1**; la beta no cambia `main`, la app ni `repository.yaml`. «Marca» sigue siendo solo presentación: sin migración; conserva claves `supermarket*`, IDs y valores, SQLite 4, JSON 3 y bridge v1.
 
-La integración 1.2.1 sigue admitiendo app Beta 1.1.1b1, que queda como versión antigua sin actualizar su rama ni su prerelease. Su identidad, `/data`, base, origen, clave y entrada no se convierten en los de la app normal. [Paso seguro a estable](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Historia beta](https://github.com/JLInF97/menu-compra-ha/blob/main/BETA.md). No hay fusión, sincronización ni rollback automático de datos.
+La app Beta antigua 1.1.1b1 sigue siendo compatible, pero no es esta entrega: queda sin actualizar su rama/prerelease. Su identidad, `/data`, base, origen, clave y entrada no se convierten en los de la app normal. [Paso seguro a estable](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Historia beta archivada](https://github.com/JLInF97/menu-compra-ha/blob/v1.2.1b1/BETA.md). No hay fusión, sincronización ni rollback automático de datos.
 
 Telegram es **opcional**. Esta integración reutiliza tu **Telegram Bot de Home Assistant existente**: no crea otro bot, no añade un segundo receptor/polling y no necesita que copies su token. La app y su única base de datos siguen funcionando por Ingress aunque desactives esta conexión.
 
-## 1. Instalar o actualizar las dos piezas
+## 1. Instalar o actualizar solo la integración beta
+
+Con la app normal **1.1.1** ya instalada: copia Supervisor/HA + exportación JSON → habilitar la entidad **Pre-release** del dispositivo del repositorio en Marketplace (deshabilitada por defecto) → encender su interruptor → seleccionar expresamente **1.3.0b1** / `v1.3.0b1` si está disponible → instalar solo el componente → **reiniciar Home Assistant Core**. HACS ya instalado ofrece su opción equivalente para mostrar prereleases. No cambies Core al canal beta ni instales otra app. Se conservan datos, clave, ID de entrada y opciones. [Guía beta](BETA.md).
+
+Para volver, apaga Pre-release, selecciona e instala explícitamente la última integración estable (referencia **1.2.1**) y reinicia Core. Apagarlo no baja de versión automáticamente; la app sigue en **1.1.1** y no se revierten compras. Consulta la release concreta: estas instrucciones no acreditan publicación ni CI nueva.
+
+La beta distribuye integración, fuentes y SHA256, **sin un instalador nuevo de app**. La CI puede construir también la app intacta para regresión. El propietario puede preparar/publicar con la [CLI pública descrita en PUBLICAR.md](PUBLICAR.md).
+
+### Instalación estable y transición histórica de la app
 
 La [guía de instalación](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md) centraliza los pasos completos:
 
@@ -73,9 +81,10 @@ Otras automatizaciones del bot pueden seguir activas para comandos distintos. Si
 | Comando | Efecto |
 | --- | --- |
 | `/menuc`, `/ayudamenu` | Ayuda y panel con compra/menú |
-| `/compra` | Lista paginada con marcar/desmarcar, −1, +1 y quitar |
+| `/compra` | Lista compacta con marcar/desmarcar y quitar con confirmación; división automática en mensajes |
 | `/comprar leche` | Añade cantidad 1; si no existe crea producto genérico con precio 0 |
 | `/comprar 2,5 leche` | Añade cantidad 2,5; también admite punto decimal |
+| `/comprar leche, 2 pan, 1,4 manzanas` | Tres productos, cada uno con su cantidad; admite decimales con coma |
 | `/menu`, `/menu semana`, `/menu hoy` | Semana actual completa, de lunes a domingo |
 | `/menu 16/11/26`, `/menu mañana` | Semana que contiene la fecha elegida |
 | `/plato hoy comida Sopa y pan` | Añade **un plato** sin dividir «y», sin sustituir otros |
@@ -83,11 +92,23 @@ Otras automatizaciones del bot pueden seguir activas para comandos distintos. Si
 | `/editarplato 12 Crema de verduras` | Muestra el plato actual y pide confirmar el cambio |
 | `/quitarplato 12` | Pide confirmar antes de quitar solo ese ID |
 
-Los IDs se ven en `/compra` y en **Gestionar platos** del menú. Las fechas visibles son DD/MM/YY; los comandos admiten ese formato (YY se interpreta como 2000–2099) y conservan ISO por compatibilidad. Las fechas relativas usan la fecha local de HA. `comida` equivale a `lunch`, `cena` a `dinner`; se admiten varios platos por franja. Editar/añadir desde el panel muestra el comando que debes enviar: no existe una conversación ilimitada que capture otros mensajes del bot.
+### Compra compacta sin paginación manual
 
-**Ambigüedad:** si hay productos coincidentes en varias marcas, no se añade nada y aparecen botones de selección por ID y marca. Hay páginas si hay más opciones. Nunca se elige una marca arbitraria. El catálogo se administra en la app, no desde Telegram.
+La compra muestra nombre y cantidad compacta: **1ud** → nombre sin prefijo, **2ud** → `2x nombre`, **1.4kg** → `1,4kg x nombre`. Conserva marcar/desmarcar y quitar con confirmación. Se retiran de esta vista los IDs públicos, contadores y botones ±1. No se pierde ninguna línea: las listas grandes se dividen automáticamente en varios mensajes respetando el máximo de texto de Telegram (**4096 caracteres**, con margen UTF-16) y el presupuesto conservador de esta implementación (**100 botones por mensaje**, no un límite oficial afirmado de Telegram). No hay botones Anterior/Siguiente para recorrer la compra. Si se supera el presupuesto global de tickets, se envía la lista completa en modo solo lectura y se indica gestionarla en la app; una fila anormalmente larga se fragmenta sin botones, nunca se recorta ni se liga a otro producto.
 
-**Confirmaciones:** Quitar, Limpiar comprados y Vaciar compra siempre requieren pulsar un segundo botón de confirmación. Vaciar/limpiar solo elimina líneas de compra; conserva catálogo, historial y menú. Los botones de marcado fijan `checked=true/false`, no alternan a ciegas. −1 no elimina una línea al llegar al mínimo: el backend devuelve un error.
+El orden de filas y botones vincula el texto con su acción dentro del snapshot mostrado: el tercer Marcar corresponde al tercer producto, sin mostrar números. **No se usan posiciones que se vuelven a resolver sobre la lista actual ni se muestran IDs públicos.** El callback opaco conserva la identidad original y el estado de destino; si la lista se reordena, no actúa sobre otra fila por ocupar ese lugar. El marcado fija `checked=true/false`, no alterna a ciegas. Los IDs de platos siguen visibles en **Gestionar platos** del menú.
+
+### Varios productos en un comando
+
+`/comprar leche, 2 pan, 1,4 manzanas` procesa tres solicitudes. Una coma entre dígitos forma parte del decimal; las demás separan productos. También se admite punto: `/comprar 1.4 manzanas, huevos`. Cada cantidad se aplica solo al nombre que la sigue; sin cantidad, se usa 1. No se dividen nombres por «y».
+
+Se valida la sintaxis completa antes de escribir: máximo **20 productos**, sin segmentos vacíos, con nombres y cantidades válidos. Un error de sintaxis no añade ninguno. Después se procesa cada solicitud por separado: puede haber **éxitos, errores parciales y elecciones pendientes de marca en el mismo lote**. Si falla el backend, se detiene el resto y se informa de añadidos confirmados, producto interrumpido y no intentados. **No es una operación atómica**: los éxitos no se revierten si otro producto falla. Una ambigüedad no autoriza a escoger el primer candidato ni cancela las solicitudes independientes. No hay reintento automático de escrituras: si se pierde una respuesta, consulta `/compra` antes de repetir para no duplicar cantidades; no repitas el lote entero a ciegas.
+
+Las fechas visibles son DD/MM/YY; los comandos admiten ese formato (YY se interpreta como 2000–2099) y conservan ISO por compatibilidad. Las fechas relativas usan la fecha local de HA. `comida` equivale a `lunch`, `cena` a `dinner`; se admiten varios platos por franja. Editar/añadir desde el panel muestra el comando que debes enviar: no existe una conversación ilimitada que capture otros mensajes del bot.
+
+**Ambigüedad:** si hay productos coincidentes en varias marcas, ese producto aún no se añade y aparecen botones de selección por nombre y marca. Hay páginas si hay más opciones (esta selección es distinta de la compra sin paginación). Nunca se elige una marca arbitraria. El catálogo se administra en la app, no desde Telegram.
+
+**Confirmaciones:** Quitar, Limpiar comprados y Vaciar compra conservan su segundo botón de confirmación; también quitar platos. Vaciar/limpiar solo elimina líneas de compra; conserva catálogo, historial y menú. La compra compacta ya no tiene botones ±1. Las acciones HA `adjust_shopping` y `remove_shopping` siguen disponibles bajo su contrato, incluida la confirmación explícita de borrado; −1 no elimina una línea al llegar al mínimo.
 
 **Botones temporales:** prefijo `mc:` y nonce opaco de 19 bytes, sin IDs ni instrucciones manipulables en el callback. Caducan en **10 minutos** y son de **un solo uso**, incluso navegación; abre el panel de nuevo para refrescarlo. La integración conserva como máximo 4096 botones y 4096 IDs de updates (deduplicación de 1 hora). Los protege con un lock, consume el nonce antes de escribir y rechaza otro actor/chat/bot/tema. Se comprueba la identidad actual de filas/productos/platos antes de mutar; si la comparación detecta contenido distinto tras reutilizar IDs en un JSON restaurado, se rechaza el botón antiguo. Esto no elimina la carrera entre comprobar y escribir descrita abajo. Una confirmación de vaciado se invalida si cambia el conjunto, estado o cantidad de sus líneas.
 
@@ -147,9 +168,9 @@ No hay proxy HTTP arbitrario, backup/restore por bridge, cambios de categorías/
 
 ## 7. Prueba manual en tu HA (pendiente de ejecutar allí)
 
-1. Con app 1.1.1, integración 1.2.1 y Core reiniciado, comprueba que aparece la entrada sin escribir URL ni clave y que `get_shopping` devuelve la lista correcta sin Telegram. Si partes de 1.0.0, verifica ID de entrada, datos y opciones/chats conservados. Una conexión antes desactivada debe seguir desactivada hasta pulsar Activar.
+1. Con app normal 1.1.1, integración beta 1.3.0b1 y Core reiniciado, comprueba que aparece la entrada sin escribir URL ni clave y que `get_shopping` devuelve la lista correcta sin Telegram. Verifica versión de app intacta, ID de entrada, datos y opciones/chats conservados. Una conexión antes desactivada debe seguir desactivada hasta pulsar Activar.
 2. Sin blueprint ni automatización activos para Menú y Compra, guarda entidad/chats en **Configurar → Telegram** y envía `/menuc`, `/compra` y `/menu semana`; comprueba el mismo bot/chat/tema de salida. Si actualizas desde 1.1.x con esas opciones ya autorizadas, comprueba que responde sin otra autorización. Vacía los campos y confirma que deja de responder; vuelve a configurarlos para seguir.
-3. Envía `/comprar 2 Producto de prueba`. Comprueba en Ingress una sola línea con cantidad 2. Prueba marcar, desmarcar y +1/−1.
+3. Envía `/comprar 2 Producto de prueba, 1,4 Manzanas de prueba`. Comprueba en Ingress cantidades 2 y 1,4. Prueba marcar/desmarcar, quitar con confirmación, cantidades compactas y ausencia de IDs, contadores, ±1 y paginación de compra. Con una lista larga comprueba los mensajes divididos, todas las filas y como máximo 100 botones por mensaje. Un comando con sintaxis inválida no debe escribir nada; ante un fallo de backend a mitad del lote, el error parcial no debe deshacer éxitos anteriores ni provocar reintentos.
 4. Si tienes el mismo nombre en dos marcas, busca ese nombre y comprueba que se pregunta cuál antes de escribir.
 5. Añade dos platos en la misma comida. Edita uno, confirma y comprueba que el otro queda intacto. Quita uno y comprueba que pide confirmación.
 6. Prueba Cancelar y después Limpiar comprados/Vaciar compra con datos de prueba; comprueba que catálogo y menú no cambian.
@@ -159,10 +180,10 @@ No hay proxy HTTP arbitrario, backup/restore por bridge, cambios de categorías/
 ## 8. Diagnóstico y alcance de las verificaciones
 
 - **No aparece la integración:** revisa ruta de `manifest.json`, reinicia HA y comprueba los logs. No hace falta reinstalar Supervisor.
-- **No aparece la entrada automática:** comprueba app 1.1.1 e integración 1.2.1, reinicio de Core y conexión activada. `pending`/`error` indican espera o fallo del anuncio; `unavailable` indica que no está disponible el canal Supervisor. Los reintentos no cambian claves ni bloquean la UI. `announced` no prueba que Core haya enlazado: revisa también Dispositivos y servicios y los registros sin publicar secretos.
+- **No aparece la entrada automática:** comprueba app 1.1.1 e integración seleccionada (beta actual 1.3.0b1; referencia estable 1.2.1), reinicio de Core y conexión activada. `pending`/`error` indican espera o fallo del anuncio; `unavailable` indica que no está disponible el canal Supervisor. Los reintentos no cambian claves ni bloquean la UI. `announced` no prueba que Core haya enlazado: revisa también Dispositivos y servicios y los registros sin publicar secretos.
 - **Servidor no disponible:** arranca Core y la app; si falta el componente, instálalo mediante Marketplace o ZIP y reinicia Core. Espera al siguiente reintento o abre Añadir integración para consultar los descubrimientos. No publiques puertos ni regeneres claves como solución a un fallo de red. En modo manual avanzado, una URL Ingress o un redirect se rechazan deliberadamente.
 - **Varias instalaciones o conflicto:** elige la app correcta y comprueba sus datos desde Ingress. Una instalación local y otra del repositorio no comparten `/data`; no se sustituye silenciosamente la entrada de una por otra.
-- **Telegram no responde:** verifica chats en ambas integraciones, entidad event correcta, componente 1.2.1 cargado tras reiniciar Core y registros. No requiere automatización ni importar YAML. Prueba un comando de lectura nuevo, como `/menuc`. No añadas otro polling/webhook ni triggers legacy del bus.
+- **Telegram no responde:** verifica chats en ambas integraciones, entidad event correcta, versión del componente seleccionada cargada tras reiniciar Core y registros. No requiere automatización ni importar YAML. Prueba un comando de lectura nuevo, como `/menuc`. No añadas otro polling/webhook ni triggers legacy del bus.
 - **Botón caducado:** es normal tras 10 minutos, uso previo, limpieza del caché o recarga. Abre `/menuc`/`/compra`/`/menu` de nuevo.
 - **Timeout/error después de escribir:** no repitas a ciegas; consulta los datos. No hay reintento de escrituras ni reenvío de entrega Telegram.
 

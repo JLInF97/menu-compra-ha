@@ -1,4 +1,4 @@
-"""Empaqueta solo la integración estable actual, sin sustituir paquetes históricos.
+"""Empaqueta solo la integración actual, sin sustituir paquetes históricos.
 
 Sustituye el empaquetador histórico 0.6.1 con el contrato actual de
 build_release.py: ZIP relativo a /config con blueprint, guías y licencia.
@@ -16,7 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, build_archive, check_output_dir,  # noqa: E402
+from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, REQUIRES_APP_UPDATE, build_archive, check_output_dir,  # noqa: E402
                                  collect_files, integration_files)
 from tools.verify_release import verify_extracted_integration  # noqa: E402
 
@@ -41,7 +41,7 @@ def main():
             verify_extracted_integration(target / 'custom_components/menu_compra', ROOT,
                                          args.evidence_dir / 'pytest-integration-update.xml')
     print(json.dumps({**result, 'integration_version': INTEGRATION_VERSION, 'app_version': APP_VERSION,
-                      'extracted_tests': args.verify, 'requires_app_update': True,
+                      'extracted_tests': args.verify, 'requires_app_update': REQUIRES_APP_UPDATE,
                       'real_home_assistant_tested': False}, ensure_ascii=False, indent=2))
 
 
