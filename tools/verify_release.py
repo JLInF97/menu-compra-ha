@@ -38,7 +38,7 @@ from app.main import create_app
 import app.main
 assert Path(app.main.__file__).resolve().is_relative_to(Path(sys.argv[1]).resolve())
 with TestClient(create_app(sys.argv[2], development=True), headers={"X-Menu-Compra": "1"}) as client:
-    assert client.get("/api/health").json() == {"status": "ok", "version": "1.1.1"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": sys.argv[3]}
     assert client.get("/").status_code == 200
     assert "menu/batch" in client.get("/static/app.js").text
     categories = client.get("/api/categories").json()
@@ -73,7 +73,7 @@ with TestClient(create_app(sys.argv[2], development=True), headers={"X-Menu-Comp
     assert len(client.get("/api/menu?week=2026-11-19").json()["entries"]) == 2
     assert client.post("/api/menu/duplicate-week", json={"week": "2026-11-12"}).json()["copied"] == 0
     shopping = client.get("/api/shopping").json()
-    assert client.get("/api/bootstrap").json()["version"] == "1.1.1"
+    assert client.get("/api/bootstrap").json()["version"] == sys.argv[3]
     assert client.post(f"/api/products/{product_id}/price", json={"price_cents": 600}).status_code == 200
     line = next(i for g in client.get("/api/shopping").json()["groups"] for i in g["items"] if i["product_id"] == product_id)
     assert line["unit_price_cents"] == 600
@@ -103,7 +103,7 @@ with TestClient(create_app(sys.argv[2], development=True), headers={"X-Menu-Comp
     key = client.post('/api/ha/token', json={}).json()['token']
     auth = {'Authorization': 'Bearer ' + key}
     assert client.get('/bridge/v1/health').status_code == 401
-    assert client.get('/bridge/v1/health', headers=auth).json()['version'] == '1.1.1'
+    assert client.get('/bridge/v1/health', headers=auth).json()['version'] == sys.argv[3]
     assert client.get('/bridge/v1/backup', headers=auth).status_code == 404
     assert client.post('/bridge/v1/shopping/quick-add', headers=auth, json={'name': 'Alta desde HA'}).status_code == 201
     assert client.get('/api/shopping').json()['count'] == 1
@@ -150,7 +150,7 @@ def main():
         print(json.dumps({'zip': str(integration), 'crc': 'ok', 'manifest': manifest['version'], 'app_version': APP_VERSION,
                           'requires_app_update': REQUIRES_APP_UPDATE, 'matches_source': True,
                           'sha256': sha256(integration.read_bytes()).hexdigest()}), flush=True)
-        subprocess.run([sys.executable, "-c", SMOKE, str(scratch / "installer" / "menu_compra"), str(scratch / "probe-data")], check=True)
+        subprocess.run([sys.executable, "-c", SMOKE, str(scratch / "installer" / "menu_compra"), str(scratch / "probe-data"), APP_VERSION], check=True)
         source_env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
         source_env.pop('MENU_COMPRA_TEST_COMPONENT_DIR', None)
         subprocess.run([sys.executable, "-m", "pytest", "-q", '--junitxml', str((args.evidence_dir / 'pytest-extracted.xml').resolve())],

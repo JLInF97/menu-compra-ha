@@ -2,3 +2,7 @@
 # Python >=3.11 para desarrollo; Python 3.12 en el contenedor.
 fastapi==0.162.5
 uvicorn==0.54.0
+# FastAPI 0.162.5 llama a _logs.get_logger con argumentos posicionales.
+# OpenTelemetry 1.46.0 cambia esa firma a keyword-only y provoca HTTP 500.
+# Mantener este pin hasta verificar una pareja compatible y regenerar el lock.
+opentelemetry-api==1.45.2

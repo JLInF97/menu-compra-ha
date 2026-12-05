@@ -9,6 +9,7 @@ from PIL import Image
 import yaml
 
 from app.main import create_app
+from tools.build_release import APP_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,17 +61,17 @@ def test_brand_and_favicon_load_through_relative_urls(tmp_path):
         assert len(parser.images) == 1
         for resource in parser.icons + parser.images:
             url = resource.get('href', resource.get('src'))
-            assert url.startswith('static/') and url.endswith('?v=1.1.1')
+            assert url.startswith('static/') and url.endswith(f'?v={APP_VERSION}')
             response = client.get('/' + url)
             assert response.status_code == 200 and response.headers['content-type'].startswith('image/')
-        assert client.get('/api/health').json()['version'] == '1.1.1'
+        assert client.get('/api/health').json()['version'] == APP_VERSION
 
 
-def test_stable_metadata_preserves_access_slug_and_storage():
+def test_beta_metadata_preserves_access_slug_and_storage():
     config = yaml.safe_load((ROOT/'menu_compra/config.yaml').read_text(encoding='utf-8'))
-    assert config['stage'] == 'stable' and config['version'] == '1.1.1'
+    assert config['stage'] == 'experimental' and config['version'] == APP_VERSION
     assert config['slug'] == 'menu_compra' and config['ingress_port'] == 8099 and config['ingress'] is True
-    assert config['name'] == config['panel_title'] == 'Menú y Compra'
+    assert config['name'] == config['panel_title'] == 'Menú y Compra (beta)'
     assert config['panel_admin'] is False
     assert config['discovery'] == ['menu_compra']
     assert config['backup'] == 'cold' and config['environment']['MENU_COMPRA_DATA_DIR'] == '/data'

@@ -12,6 +12,12 @@ GUIDES = [
     'README.md', 'INSTALACION.md', 'HA_TELEGRAM.md', 'ENLACE_AUTOMATICO.md', 'BETA.md', 'PUBLICAR.md',
     'menu_compra/README.md', 'menu_compra/DOCS.md', 'PRUEBAS.md', 'VERIFICACION.md',
 ]
+CURRENT_BETA_GUIDES = ['README.md', 'BETA.md', 'HA_TELEGRAM.md', 'INSTALACION.md', 'ENLACE_AUTOMATICO.md']
+
+
+def current_text(relative):
+    """No confundir instrucciones actuales con el procedimiento histórico desplegable."""
+    return (ROOT / relative).read_text(encoding='utf-8').split('<details>', 1)[0]
 
 
 def github_anchors(text):
@@ -73,7 +79,8 @@ def test_quickstart_distinguishes_versions_and_links_to_full_installation():
     assert '1.2.0' in readme and '1.1.0' in readme  # Procedencia histórica de actualización.
     assert '(INSTALACION.md)' in readme
     assert INTEGRATION_VERSION in readme
-    assert 'sin actualizarla' in readme and '(PUBLICAR.md)' in readme
+    # La app que ya funciona sirve para Telegram; eso no prohíbe empaquetar la app Beta.
+    assert 'ya funcionando, sin actualizarla' in readme and '(PUBLICAR.md)' in readme
     assert 'habilita primero la entidad Pre-release' in readme
     assert 'reinicia Home Assistant Core' in readme
     install = (ROOT / 'INSTALACION.md').read_text(encoding='utf-8')
@@ -92,7 +99,7 @@ def test_current_telegram_docs_keep_compact_batch_scope_and_safety(relative):
     assert '4096' in text and '100 botones' in text and 'conservador' in text
     assert 'paginación manual' in text and 'IDs' in text and 'contadores' in text and '±1' in text
     assert '(PUBLICAR.md)' in text
-    assert 'blob/v1.2.1b1/BETA.md' in text  # La app Beta antigua queda archivada, no es un requisito.
+    assert 'blob/v1.2.1b1/BETA.md' in text  # Historia inmutable, no quickstart actual.
 
 
 def test_telegram_docs_keep_snapshot_callbacks_and_existing_guards():
@@ -102,3 +109,59 @@ def test_telegram_docs_keep_snapshot_callbacks_and_existing_guards():
     assert 'No se usan posiciones que se vuelven a resolver sobre la lista actual ni se muestran IDs públicos.' in text
     assert all(guard in text for guard in ('10 minutos', 'un solo uso', 'actor/chat/bot/tema', 'confirmación'))
     assert 'no son atómicas' in text or 'no ofrece revisión condicional/transacción' in text
+
+
+@pytest.mark.parametrize('relative', CURRENT_BETA_GUIDES)
+def test_current_beta_docs_distinguish_optional_app_channel_and_future_stable(relative):
+    text = current_text(relative)
+    assert all(version in text for version in ('1.1.1', '1.2.1', '1.1.2b1', '1.3.0b1'))
+    assert re.search(r'app estable\s+1\.1\.2\b', text)
+    assert re.search(r'integración\s+1\.3\.0\b(?!b)', text)
+    assert 'futura promoción' in text.casefold()
+    assert '(PUBLICAR.md)' in text
+    assert 'https://github.com/JLInF97/menu-compra-ha#beta' in text
+    assert all(field in text for field in ('Supervisor', 'Marketplace', 'Beta', 'experimental', 'menu_compra'))
+    assert '04d23e60' in text and '1872afc9' in text
+    assert '1.1.1b1' in text and ('mismo origen' in text or 'ese mismo origen' in text)
+    assert 'sin desinstalar' in text
+    assert '/data' in text and 'clave' in text and 'entrada' in text
+    assert 'no hereda' in text and ('autorización' in text or 'autoriza' in text)
+    assert 'REEMPLAZA' in text and 'no fusiona' in text
+    assert 'Telegram' in text and ('pausa' in text.casefold() or 'pausado' in text.casefold())
+    assert 'misma entidad' in text or 'mismo bot/chat' in text
+    assert 'Core' in text and 'reinici' in text.casefold()
+    assert 'históric' in text and 'latest' in text and 'main' in text
+    for obsolete in ('sin nuevo instalador de app', 'sin un instalador nuevo de app', 'app intacta para regresión'):
+        assert obsolete not in text
+
+
+@pytest.mark.parametrize('relative', CURRENT_BETA_GUIDES)
+def test_beta_docs_explain_production_fix_without_claiming_runtime_verification(relative):
+    text = current_text(relative)
+    assert all(dependency in text for dependency in ('OpenTelemetry API', '1.45.2', '1.46.0', '0.162.5'))
+    assert 'lock completo de producción con hashes' in text
+    assert 'esquema' in text and 'API' in text
+    assert 'menu-compra-ha-1.1.2b1-instalar.zip' in text or 'instalador app 1.1.2b1' in text
+    assert 'SHA256SUMS' in text
+    assert 'fixture' in text.casefold() and 'no certifica' in text.casefold()
+    assert 'Core/Supervisor/Telegram' in text
+
+
+def test_batch_and_callback_safety_remain_in_current_beta_instructions():
+    for relative in ('README.md', 'BETA.md', 'HA_TELEGRAM.md'):
+        text = current_text(relative)
+        assert 'ordinales visibles' in text
+        assert 'snapshot' in text and 'tercer Marcar' in text
+        assert '20 productos' in text and 'antes de escribir' in text
+        assert all(guard in text for guard in ('10 minutos', 'un solo uso', 'actor/chat/bot/tema', 'deduplicación', 'confirmación'))
+
+
+def test_integration_changelog_keeps_previous_release_history():
+    text = (ROOT / 'custom_components/menu_compra/CHANGELOG.md').read_text(encoding='utf-8')
+    current, history = text.split('## 1.2.1 · estable', 1)
+    assert '1.1.2b1' in current and '1.45.2' in current and 'SHA256SUMS' in current
+    assert '1.1.2' in current and '1.3.0' in current
+    assert '## 1.2.1b1 · BETA opt-in' in history
+    assert '## 1.2.0 · Telegram nativo' in history
+    assert 'app estable 1.1.1 y app Beta 1.1.1b1' in history
+    assert '1.1.2b1' not in history  # No sustituir versiones históricas en bloque.

@@ -1,17 +1,20 @@
-# Publicar la integración beta como estable
+# Promover una beta probada: integración y app
 
-Este procedimiento es **sólo para el mantenedor `JLInF97`**, después de probar la beta en su Home Assistant. No necesita Hermes ni scripts privados. El programa público `tools/promote_beta.py` sólo usa la biblioteca estándar y este repositorio.
+Este procedimiento es **sólo para el mantenedor `JLInF97`**, después de probar la beta en su Home Assistant y **autorizar expresamente la publicación estable**. Publicar ahora sólo una beta no autoriza ejecutar `publish`: los comandos siguientes son para ese momento futuro. No necesita Hermes ni scripts privados. El programa público `tools/promote_beta.py` sólo usa la biblioteca estándar, Git y la API GitHub: no requiere pip, PyYAML ni instalar las dependencias de la app.
 
 ## Qué publica y cuándo cambia main
 
-- Ejemplo: integración **`v1.3.0b1` → `v1.3.0`**, versión del manifiesto **`1.3.0`**. La beta debe tener un tag y una **prerelease ya pública**.
-- La **app estable permanece en 1.1.1** y no necesita actualización. No cambia `menu_compra/`, sus datos, versión, slug, identidad, protocolo ni instalador histórico. Tampoco se toca la rama Supervisor **`beta` / `#beta`**, sus tags, releases o assets.
-- `prepare` crea **un commit nuevo en tu rama candidata**. Sólo cambia versión y `documentation` del manifiesto, las cabeceras de README/BETA/HA_TELEGRAM y una entrada nueva del changelog de la integración. Conserva el historial; no reemplaza versiones antiguas en bloque. El enlace `documentation` pasa de la rama beta a `blob/main/HA_TELEGRAM.md`.
+- Integración **`v1.3.0b1` → `v1.3.0`**, manifiesto **`1.3.0`**, y app **`1.1.2b1` → `1.1.2`**. La beta debe tener **tag y prerelease ya públicos con la reparación de dependencias incluida**; no se puede retocar un tag/asset antiguo para incorporar el arreglo.
+- Para esta beta es **obligatorio `--app-stable-version 1.1.2` en `prepare`, `publish` y `verify`**, incluidas las repeticiones. La base de la versión beta de app debe coincidir y superar la app de main. Un argumento omitido, distinto, prefijado con `v` o prerelease bloquea la operación. Las versiones de app e integración son independientes.
+- La app corrige producción mediante requirements y **lock transitivo completo con hashes**, incluido el pin OTel **1.45.2**, y Dockerfile. La promoción no recalcula dependencias ni modifica código funcional, BD, API o interfaz: **preserva exactamente los bytes probados de beta**, salvo los cambios deterministas descritos abajo. SQLite 4, JSON 3 y bridge v1 no cambian.
+- La integración **1.3.0** sigue admitiendo app anterior **1.1.1**, app Beta **1.1.2b1** y futura estable **1.1.2**. `requires_app_update: true` describe que esta entrega incluye la reparación de app; no significa que la integración rechace la app anterior.
+- `prepare` crea **un único commit sobre el tag beta, en tu rama candidata**. Cambia versión y `documentation` del manifiesto a `blob/main/HA_TELEGRAM.md`; restaura app normal: `name`/`panel_title` **Menú y Compra**, `stage: stable`, URL sin `#beta`, versión 1.1.2 y **mismo slug `menu_compra`**; restaura nombre/URL normales de `repository.yaml`, conservando los demás campos. Actualiza el literal `VERSION`, docstring, versiones de recursos/pie y guías actuales, conserva literalmente las guías beta como historia y añade changelogs sin borrar entradas anteriores.
+- **La app candidata no debe ser igual a main**: debe ser igual a la beta corregida salvo esas transformaciones exactas. No se admiten edits extra del candidato, tampoco de requirements, lock, Dockerfile o archivos de BD/API. La rama Supervisor **`beta` / `#beta`**, sus tags, releases y assets no se tocan.
 - `prepare` normal sube **únicamente esa rama candidata**, nunca `main`. `prepare --no-push` ni siquiera escribe en GitHub: crea el commit y el estado locales y consulta GitHub en lectura.
-- `publish` espera CI del **mismo SHA y la misma rama candidata**; no acepta resultados de main, un tag, otro commit o un PR. Exige los **cinco jobs de Pruebas** y **el job HACS**, con todos los controles. Descarga los artefactos Python 3.14, Core y ambos contenedores, comprueba JUnit/JSON, CRC, hashes y contenidos contra blobs Git. No hay `--skip-ci`, `--force` ni forma de publicar sólo con pruebas locales.
-- Tras comprobarlo, crea **un tag nuevo**, una **release borrador propia**, sube y vuelve a descargar **sólo integración, fuentes y `SHA256SUMS`**. El instalador CI también se verifica, pero **no se duplica** en la nueva release estable.
-- Primero publica la **integración Core** con `prerelease: false`, `make_latest: true` y comprueba bytes públicos. **Sólo entonces avanza `main` por fast-forward, `force: false`**. Desde ese momento Supervisor ve el mismo árbol de app que antes, sin una actualización nueva de la app. Hay un intervalo breve entre publicar Core y avanzar main; no interrumpas voluntariamente la operación.
-- No se borran ni sustituyen assets o releases ya publicados. Antes y después comprueba tags históricos, rama Beta y bytes de assets históricos. Por eso puede tardar y consumir cuota de API/descarga. El estado sin credenciales se guarda en **`build/promotion-1.3.0.json`**, ignorado por Git. Consérvalo hasta finalizar.
+- `publish` exige CI nueva del **mismo SHA, rama candidata y evento push**; no acepta main, tags, otro commit o PR. Exige los **cinco jobs de Pruebas**, incluidos **contenedores de producción Linux amd64 y arm64**, y **el job HACS oficial**. Descarga artefactos Python 3.14, Core y ambos contenedores, comprueba pasos, JUnit/JSON, Chromium, CRC, hashes y blobs Git. El instalador se compara con el **árbol candidato actual completo**, incluido el nuevo lock, no con la app antigua de main. No hay exenciones nuevas, `--skip-ci`, `--force` ni sustitución por pruebas locales. Sólo conserva el skip QEMU no aplicable a amd64 ya previsto por CI.
+- Crea **un tag y una release nuevos**, con **`menu-compra-ha-1.3.0-integracion.zip`**, **`menu-compra-ha-1.3.0.zip`**, **`menu-compra-ha-1.1.2-instalar.zip`** y **`SHA256SUMS`** para los tres ZIP; descarga y verifica cada asset tras subirlo. **Nunca sustituye ni vuelve a publicar un instalador histórico con su mismo nombre.**
+- Primero publica la **integración Core compatible** con `prerelease: false`, `make_latest: true` y comprueba bytes públicos. **Sólo entonces avanza `main` por fast-forward, `force: false`, al mismo candidato aprobado por CI**. Desde ese momento Supervisor puede ofrecer app 1.1.2 por la URL normal. Hay un intervalo breve entre Core publicado y main avanzado: no lo interrumpas voluntariamente.
+- Protege **main/latest** hasta esa fase, todos los tags/releases/assets históricos y **la rama Supervisor `beta`** durante toda la promoción. El snapshot se toma en `prepare`, **después de publicar la nueva beta corregida**. No convierte `#beta` a estable. Comparar bytes puede consumir tiempo y cuota GitHub. Estado sin credenciales en **`build/promotion-1.3.0.json`**, ignorado por Git: consérvalo.
 
 ## 1. Requisitos y autenticación
 
@@ -21,7 +24,15 @@ En este PC Windows se puede reutilizar la sesión existente de **Git Credential 
 
 En otro sistema puedes usar GCM o una variable **`GH_TOKEN`** (`GITHUB_TOKEN` también se admite), suministrada por tu gestor de secretos/sesión. Debe pertenecer a `JLInF97`, tener acceso a **este repositorio**, lectura de **Actions**, y escritura de **Contents** (tags, releases y ramas). Un token clásico necesita `repo` o el alcance equivalente apropiado; el programa comprueba identidad y permisos efectivos y GitHub aplica sus scopes. No imprime ni guarda tokens y elimina Authorization al seguir redirecciones de descarga. Un fallo de permisos bloquea la operación; **no amplíes scopes ni desprotejas main a ciegas**.
 
-El origin de lectura y escritura debe ser exactamente `JLInF97/menu-compra-ha`, por HTTPS o SSH canónico, sin credenciales incrustadas. Comprueba que estás en un **clon de trabajo limpio** y no en un directorio con cambios sin guardar. `main` debe seguir siendo el antecesor estable de la beta, con latest estable coherente; la app, `repository.yaml`, `hacs.json` y los dos workflows no pueden haber cambiado desde main. Si no se cumplen esos límites, este procedimiento de integración solamente no es aplicable: revisa la siguiente beta, sin saltarte las comprobaciones.
+El origin de lectura y escritura debe ser exactamente `JLInF97/menu-compra-ha`, por HTTPS o SSH canónico, sin credenciales incrustadas. Usa un **clon de trabajo limpio**. `main` debe ser antecesor estable de la beta, con latest coherente; `hacs.json` y ambos workflows deben seguir iguales a main, sin rebajar gates. La app y los nombres/URL de `repository.yaml` sí pueden diferir de main con el objetivo app explícito y las validaciones anteriores.
+
+## Probar la app Beta antes de decidir la promoción
+
+Supervisor no selecciona canal por el indicador prerelease de GitHub. Añade exactamente `https://github.com/JLInF97/menu-compra-ha#beta` en **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Repositorios**. Instala/inicia **Menú y Compra (beta) 1.1.2b1**, revisa Registro y abre Ingress. Su config lleva `stage: experimental`, nombres Beta y el mismo slug `menu_compra`. **El hash de repositorio incluye `#beta`**: es otra identidad/instalación, con `/data`, base, origen, clave bridge y entrada propios. No cambies el slug para simular una separación ni prometas datos compartidos.
+
+Haz **copia completa Supervisor + exportación JSON de la estable y de Beta**. Si quieres probar tus datos, restaura **una COPIA** en Beta: **JSON REEMPLAZA todo el destino, no mezcla**; no contiene instalador ni claves/opciones de conexión. No hay sincronización ni rollback automático; si ambas bases cambian, hay que elegir cuál conservar. Pausa escritores/Telegram y espera acciones en curso antes de exportar/restaurar. Nunca la misma entidad/chats activos en ambas entradas.
+
+Para probar la integración, añade la URL normal a **Marketplace → Añadir desde enlace**, tipo Integración. En el dispositivo del repositorio **habilita primero la entidad Pre-release** (deshabilitada por defecto), enciéndela, selecciona/instala expresamente **1.3.0b1** y **reinicia Core**. HACS existente tiene la opción equivalente; no instales el HACS antiguo en Core 2026.11. La integración usa un único dominio `custom_components/menu_compra`, **no es una segunda sandbox** y atiende los orígenes autorizados. No cambies Core al canal beta. Puedes probar Telegram de integración con app estable 1.1.1 sin instalar otra app; no obtiene por ello el arreglo de dependencias de la app Beta.
 
 ## 2. Windows PowerShell
 
@@ -33,7 +44,7 @@ Set-Location menu-compra-ha
 git fetch origin --tags
 git switch -c release/telegram-compra-1.3.0 v1.3.0b1
 py -3.14 --version
-py -3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0
+py -3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'prepare falló; no ejecutar publish' }
 ```
 
@@ -43,19 +54,27 @@ Si ya tienes el clon, entra en él y empieza en `git fetch`; no ejecutes `git sw
 git status --short
 git show --stat --oneline HEAD
 git diff v1.3.0b1 HEAD -- menu_compra repository.yaml
-py -3.14 tools/promote_beta.py publish --beta-tag v1.3.0b1 --stable-version 1.3.0
-if ($LASTEXITCODE -ne 0) { throw 'Promoción no completada: conservar build/promotion-1.3.0.json' }
-py -3.14 tools/promote_beta.py verify --beta-tag v1.3.0b1 --stable-version 1.3.0
 ```
 
-El diff de la app y `repository.yaml` debe estar vacío. `publish` espera por defecto hasta **5400 segundos**. Si hace falta más tiempo, repítelo o usa `--timeout 7200`; es un límite de espera, no un permiso para omitir CI.
+**Detente y revisa ese diff antes de publicar**: sólo debe contener los cambios deterministas descritos; requirements/lock/Dockerfile y código funcional permanecen idénticos a la beta. El diff no debe estar vacío como en una promoción sólo de integración.
+
+```powershell
+py -3.14 tools/promote_beta.py publish --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
+if ($LASTEXITCODE -ne 0) { throw 'Promoción no completada: conservar build/promotion-1.3.0.json' }
+py -3.14 tools/promote_beta.py verify --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
+```
+
+`publish` espera por defecto hasta **5400 segundos**. Si hace falta más tiempo, repítelo o usa `--timeout 7200`; es un límite de espera, no un permiso para omitir CI.
 
 **Con uv en PowerShell**, sustituye cada `py -3.14` anterior por `uv run --python 3.14 python`, por ejemplo:
 
 ```powershell
-uv run --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0
-uv run --python 3.14 python tools/promote_beta.py publish --beta-tag v1.3.0b1 --stable-version 1.3.0
-uv run --python 3.14 python tools/promote_beta.py verify --beta-tag v1.3.0b1 --stable-version 1.3.0
+uv run --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
+if ($LASTEXITCODE -ne 0) { throw 'prepare falló; no ejecutar publish' }
+# Revisar el commit y diff antes de publicar.
+uv run --python 3.14 python tools/promote_beta.py publish --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
+if ($LASTEXITCODE -ne 0) { throw 'Promoción incompleta: conservar el estado' }
+uv run --python 3.14 python tools/promote_beta.py verify --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
 ## 3. Bash (Linux, macOS o Git Bash)
@@ -66,11 +85,16 @@ cd menu-compra-ha
 git fetch origin --tags
 git switch -c release/telegram-compra-1.3.0 v1.3.0b1
 python3.14 --version
-python3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0 &&
+python3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2 &&
 git show --stat --oneline HEAD &&
-git diff v1.3.0b1 HEAD -- menu_compra repository.yaml &&
-python3.14 tools/promote_beta.py publish --beta-tag v1.3.0b1 --stable-version 1.3.0 &&
-python3.14 tools/promote_beta.py verify --beta-tag v1.3.0b1 --stable-version 1.3.0
+git diff v1.3.0b1 HEAD -- menu_compra repository.yaml
+```
+
+Revisa el diff **antes** de continuar:
+
+```bash
+python3.14 tools/promote_beta.py publish --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2 &&
+python3.14 tools/promote_beta.py verify --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
 Con uv usa `uv run --python 3.14 python` en lugar de `python3.14`. En Git Bash también puedes usar `py -3.14` si tienes el lanzador Windows. No uses `pip` sin asociarlo al intérprete correcto.
@@ -82,27 +106,27 @@ Usa **otro clon limpio** y otra rama candidata. Se consulta la beta ya publicada
 ```bash
 git fetch origin --tags
 git switch -c ensayo/telegram-compra-1.3.0 v1.3.0b1
-uv run --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0 --no-push
+uv run --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b1 --stable-version 1.3.0 --app-stable-version 1.1.2 --no-push
 git show --stat --oneline HEAD
 git diff v1.3.0b1 HEAD -- menu_compra repository.yaml
 ```
 
-`prepare --no-push` **sí crea un commit local**, no es un dry-run que deje HEAD intacto. Si decides continuar con **ese mismo clon y estado**, repite `prepare` sin `--no-push`: verifica y sube el mismo SHA; no añade otro commit. Después ejecuta `publish`. No edites/amplíes el candidato: cualquier diferencia extra bloquea la publicación.
+`prepare --no-push` **sí crea un commit local**, no es un dry-run que deje HEAD intacto. Si decides continuar con **ese mismo clon y estado**, repite `prepare` sin `--no-push` y con los mismos argumentos: verifica y sube el mismo SHA; no añade otro commit. Después ejecuta `publish`. No edites/amplíes el candidato: cualquier diferencia extra bloquea la publicación. El JSON informa `scope: app+integration`, `app_version: 1.1.2` y `requires_app_update: true`.
 
 Para probar localmente con el entorno fijado (no es sustituto de la CI):
 
 ```bash
-uv venv --python 3.14 .venv
-uv pip sync --python .venv/Scripts/python.exe --require-hashes requirements-ci.lock
-.venv/Scripts/python.exe -m pytest -q tests/test_promote_beta.py
+uv venv --python 3.14 .venv-promocion
+uv pip sync --python .venv-promocion/Scripts/python.exe --require-hashes requirements-ci.lock
+.venv-promocion/Scripts/python.exe -m pytest -q tests/test_promote_beta.py
 ```
 
-En Linux/macOS usa `.venv/bin/python` en las dos últimas líneas. Estos comandos también funcionan en PowerShell para Windows. Las pruebas usan repositorios Git temporales y un proveedor HTTP de prueba: **no publican en GitHub**.
+En Linux/macOS usa `.venv-promocion/bin/python` en las dos últimas líneas; en PowerShell ejecuta `./.venv-promocion/Scripts/python.exe`. No sincronices ni alteres otro entorno compartido. Instalar paquetes de prueba **no es requisito del CLI**. Las pruebas usan repositorios Git temporales y un proveedor HTTP de prueba: **no publican en GitHub**.
 
 ## 5. Si se interrumpe o falla
 
 1. No borres `build/promotion-1.3.0.json`, no hagas reset, rebase, amend, otro commit ni cambies el candidato; conserva el clon y vuelve a su rama original.
-2. Si el primer `prepare` terminó, repítelo para comprobar/subir la misma rama si faltaba. Si el fallo ocurrió antes del commit/estado y dejó cambios locales, revísalos en un clon de ensayo; **no los descartes automáticamente**. Empieza en otro clon limpio si necesitas reconstruir.
+2. Si el primer `prepare` terminó, repítelo con los mismos tres argumentos de versión para comprobar/subir la misma rama si faltaba. Si el fallo ocurrió antes del commit/estado y dejó cambios locales, revísalos en un clon de ensayo; **no los descartes automáticamente**. Empieza en otro clon limpio si necesitas reconstruir.
 3. Repite el mismo `publish`. Espera CI de nuevo y puede reanudar **su propio borrador**, conservar assets ya correctos y subir sólo los que falten. Un asset incorrecto/parcial, un borrador ajeno o una release pública ajena **bloquea**, no los borra ni los sobrescribe. Si expiraron artefactos, reejecuta **ambos workflows sobre la rama candidata exacta**, no sobre un tag u otro SHA; no cambies el código para maquillar el resultado.
 4. Si Core ya se publicó y main quedó pendiente, el mismo `publish` sólo verifica la release pública/CI y completa el fast-forward, **sin reescribir esa release**. Si main/latest/históricos o Beta cambiaron de forma ajena desde `prepare`, detente y revisa la carrera; no hay force push ni rollback destructivo.
 5. `verify` es de sólo lectura y devuelve éxito únicamente cuando tag, assets públicos, latest y main coinciden con la promoción completa. Si no está completa, devuelve error y debes reanudar con `publish`. Puedes consultar también la release y Actions desde el navegador.
@@ -111,10 +135,14 @@ No hay una transacción atómica entre GitHub Releases y refs de Git: una interr
 
 ## 6. Versiones futuras y actualización en HA
 
-Para una futura beta de **integración solamente**, cambia ambos argumentos y el nombre de rama, por ejemplo `v1.3.1b2` → `1.3.1` y `release/telegram-compra-1.3.1`. La versión estable debe ser superior a la integración de main y coincidir con la base del tag beta. Se aceptan tags `vX.Y.ZbN`, `vX.Y.Z-beta.N` y `vX.Y.Z-rc.N` (sin ceros iniciales). **No renombres ni reutilices tags históricos.**
+Para una futura beta de **integración solamente**, `menu_compra/` y `repository.yaml` deben ser idénticos a main: **omite `--app-stable-version` en los tres comandos**. El estado será `scope: integration`, `requires_app_update: false`; la app permanece idéntica a main y se verifica su instalador CI, pero se publican sólo componente, fuentes y SHA256SUMS, **sin duplicar el instalador histórico**. No puedes usar ese modo para ocultar un arreglo de app.
 
-Si la prerelease ya lleva **`version: "1.3.0"`** en el manifiesto, también se admite: el canal beta se acredita por **tag prerelease publicado**, no sólo por el texto del manifiesto. `prepare` deja ese valor estable igual y sólo modifica `documentation` si hace falta, cabeceras y la nueva entrada del changelog. Sigue creando un commit nuevo para CI de la promoción y no exige actualizar la app.
+Para versiones futuras cambia tag, versión y rama, por ejemplo `v1.3.1b2` → `1.3.1`. La versión estable debe superar la integración de main y coincidir con la base del tag beta. Se aceptan tags `vX.Y.ZbN`, `vX.Y.Z-beta.N` y `vX.Y.Z-rc.N` sin ceros iniciales. Una app cambiada exige su propia beta coherente y objetivo estable explícito superior a main. **Nunca reutilices tags, nombres de instaladores históricos ni una release anterior.**
 
-En Home Assistant, después de la publicación: copia de seguridad → Marketplace, apagar Pre-release y **seleccionar/instalar explícitamente 1.3.0** → **reiniciar Core** → comprobar versión y una lectura/escritura en la entrada correcta. **No hay que actualizar/reinstalar la app 1.1.1 ni instalar la app Beta.** Apagar Pre-release no instala ni baja versiones por sí solo. Un único dominio de integración atiende las entradas autorizadas; no asignes los mismos chats activos a dos instalaciones.
+Si la prerelease ya lleva **`version: "1.3.0"`** en el manifiesto, también se admite: el canal beta se acredita por **tag prerelease publicado**, no sólo por el texto del manifiesto. `prepare` deja ese valor estable igual y modifica `documentation` si hace falta, guías/changelogs y, cuando corresponda, metadatos de app. Siempre crea un commit nuevo para CI de la promoción.
+
+**Misma app estable 1.1.1 → 1.1.2:** copia Supervisor/HA + JSON → apagar Pre-release en Marketplace → seleccionar e instalar expresamente integración **1.3.0** → **reiniciar Core** → buscar actualizaciones en la tienda de apps y actualizar **la MISMA app normal a 1.1.2**, URL sin `#beta`. No desinstales ni cambies slug, `/data`, claves o ID de entrada. Verifica versión, datos y lectura/escritura del origen correcto; conserva entidad/chats/opciones de esa entrada. Apagar Pre-release no instala ni baja versiones por sí solo.
+
+**App Beta 1.1.2b1 → app normal 1.1.2:** no es cambiar un interruptor de canal ni actualizar la misma identidad. Copia ambos lados; pausa Telegram/escritores y espera acciones. Primero integración estable 1.3.0 y reinicio; después instala/actualiza la app normal desde la URL **sin `#beta`**. Si quieres conservar cambios Beta, elige el origen y restaura en estable **una COPIA de su JSON: REEMPLAZA todo el destino, no mezcla**. Si ambas bases cambiaron hay que decidir qué conservar. Verifica primero datos y entrada estable; detén Beta, desactiva su autoarranque y **sólo su entrada** antes de reactivar Telegram estable. No confíes en deduplicación entre entradas. La rama y release Beta publicadas siguen intactas.
 
 Esta herramienta no realiza pruebas físicas ni certifica Telegram real o el HA del usuario. La decisión de promover tras probar la beta es del mantenedor; las fixtures, Chromium y contenedores CI no sustituyen esa comprobación.

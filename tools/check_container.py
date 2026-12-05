@@ -1,5 +1,6 @@
 """Smoke Docker real, local y sin publicación; no arranca Docker Desktop."""
 import argparse
+import ast
 import json
 from pathlib import Path
 import subprocess
@@ -8,6 +9,19 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_app_version(path=ROOT / "menu_compra/app/main.py"):
+    """El smoke no importa FastAPI ni ejecuta código de la app."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    values = [node.value for node in tree.body if isinstance(node, ast.Assign)
+              and any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets)]
+    if len(values) != 1 or not isinstance(values[0], ast.Constant) or not isinstance(values[0].value, str):
+        raise ValueError("La app debe declarar una única VERSION literal")
+    return values[0].value
+
+
+APP_VERSION = read_app_version()
 
 # Se ejecuta con el Python de la imagen: no instala herramientas ni abre puertos.
 HTTP_PROBE = r'''
@@ -22,7 +36,8 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 assert os.environ.get("MENU_COMPRA_DEV", "0") == "0", "Producción desactivada"
-base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8099"
+expected_version = sys.argv[1]
+base = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8099"
 opener = build_opener(ProxyHandler({}), NoRedirect())
 def request(path, headers=None):
     try:
@@ -34,7 +49,7 @@ def request(path, headers=None):
 status, body = request("/api/health")
 assert status == 200, (status, body)
 health = json.loads(body)
-assert health == {"status": "ok", "version": "1.1.1"}, health
+assert health == {"status": "ok", "version": expected_version}, health
 spoofs = [
     {},
     {"X-Forwarded-For": "172.30.32.2"},
@@ -113,7 +128,7 @@ def wait_ready(container, timeout):
     last_error = None
     while time.monotonic() < deadline:
         try:
-            return exec_probe(container, HTTP_PROBE)
+            return exec_probe(container, HTTP_PROBE, APP_VERSION)
         except (RuntimeError, subprocess.TimeoutExpired) as error:
             last_error = error
             time.sleep(1)

@@ -1,12 +1,13 @@
-"""Promoción de integración beta a estable. Sólo stdlib; nunca publica sin CI.
+"""Promoción de beta a estable (integración y app opcional). Sólo stdlib.
 
 prepare crea un commit candidato y (salvo --no-push) sube SU rama.
 publish espera la CI de ese SHA/ref, publica Core y sólo después avanza main.
-verify es de sólo lectura. Véase PUBLICAR.md. No actualiza la app ni #beta.
+verify es de sólo lectura. Véase PUBLICAR.md. Nunca modifica #beta.
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
 import hashlib
 import importlib.util
@@ -35,6 +36,14 @@ MANIFEST = "custom_components/menu_compra/manifest.json"
 CHANGELOG = "custom_components/menu_compra/CHANGELOG.md"
 DOCS = ("README.md", "BETA.md", "HA_TELEGRAM.md")
 ALLOWED = {MANIFEST, CHANGELOG, *DOCS}
+APP_CONFIG = "menu_compra/config.yaml"
+APP_MAIN = "menu_compra/app/main.py"
+APP_INIT = "menu_compra/app/__init__.py"
+APP_INDEX = "menu_compra/app/static/index.html"
+APP_DOCS = ("menu_compra/README.md", "menu_compra/DOCS.md")
+APP_CHANGELOG = "menu_compra/CHANGELOG.md"
+APP_ALLOWED = {APP_CONFIG, APP_MAIN, APP_INIT, APP_INDEX, APP_CHANGELOG, *APP_DOCS, "repository.yaml"}
+REPO_URL = "https://github.com/" + REPO
 JOB_NAMES = {
     "ci.yml": {"Python 3.12 · Chromium · paquetes", "Python 3.14 · Chromium · paquetes",
                "Telegram nativo · Core 2026.11.1 real aislado",
@@ -282,7 +291,150 @@ def read_at(root, ref, name):
     return git(root, "show", f"{ref}:{name}", binary=True)
 
 
-def planned_changes(root, beta_sha, beta_version, stable, main_sha):
+def scalar(text, key):
+    """Read one supported top-level string, not a general YAML parser.
+
+    Keep the remainder byte-for-byte; fail closed on duplicates, tags, aliases,
+    block scalars or other unsupported spelling. No PyYAML runtime dependency.
+    """
+    rows = list(re.finditer(r"(?m)^" + re.escape(key) + r"[ \t]*:[ \t]*(.*)$", text))
+    require(len(rows) == 1, "Campo YAML duplicado/ausente: " + key)
+    row = rows[0]
+    match = re.fullmatch(r'''("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#'"&*!|>{}\[\],][^#\n]*?)([ \t]*(?:#.*)?)''', row[1])
+    require(match is not None, "Escalar YAML no soportado: " + key)
+    assert match is not None
+    raw = match[1].rstrip()
+    value = json.loads(raw) if raw.startswith('"') else raw[1:-1].replace("''", "'") if raw.startswith("'") else raw
+    require(isinstance(value, str) and bool(value), "Escalar YAML no válido: " + key)
+    return value, row.start(1), row.start(1) + len(raw)
+
+
+def replace_scalar(text, key, expected, value):
+    current, start, end = scalar(text, key)
+    require(current == expected, "Metadato app/repositorio inesperado: " + key)
+    return text[:start] + json.dumps(value, ensure_ascii=False) + text[end:]
+
+
+def app_version(data) -> str:
+    module = ast.parse(data.decode("utf-8"))
+    assignments = [node for node in module.body if isinstance(node, ast.Assign) and
+                   any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets)]
+    require(len(assignments) == 1 and len(assignments[0].targets) == 1 and
+            isinstance(assignments[0].value, ast.Constant) and isinstance(assignments[0].value.value, str),
+            "La app debe declarar VERSION como un único literal.")
+    value = assignments[0].value
+    assert isinstance(value, ast.Constant) and isinstance(value.value, str)
+    return value.value
+
+
+def app_scope(root, beta_sha, main_sha, requested):
+    changed = (tree(root, beta_sha, "menu_compra") != tree(root, main_sha, "menu_compra") or
+               read_at(root, beta_sha, "repository.yaml") != read_at(root, main_sha, "repository.yaml"))
+    if not changed:
+        require(requested is None, "--app-stable-version sólo se admite cuando la beta cambia la app.")
+        # Legacy integration-only fixtures/apps need only config.yaml's version.
+        old, _, _ = scalar(read_at(root, main_sha, APP_CONFIG).decode(), "version")
+        return {"scope": "integration", "app_version": old, "app_beta_version": None}
+    require(requested is not None, "La beta cambia la app: exige --app-stable-version X.Y.Z explícito.")
+    beta = app_version(read_at(root, beta_sha, APP_MAIN))
+    versions("v" + beta, requested)
+    old = app_version(read_at(root, main_sha, APP_MAIN))
+    require(re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", old) is not None and
+            tuple(map(int, requested.split("."))) > tuple(map(int, old.split("."))),
+            "La versión app estable debe superar la app actual de main.")
+    config = read_at(root, beta_sha, APP_CONFIG).decode("utf-8")
+    main_config = read_at(root, main_sha, APP_CONFIG).decode("utf-8")
+    for key, expected in (("version", beta), ("slug", "menu_compra"), ("name", "Menú y Compra (beta)"),
+                          ("panel_title", "Menú y Compra (beta)"), ("url", REPO_URL + "#beta"), ("stage", "experimental")):
+        require(scalar(config, key)[0] == expected, "Metadato beta de app no válido: " + key)
+    for key, expected in (("version", old), ("slug", "menu_compra"), ("name", "Menú y Compra"),
+                          ("panel_title", "Menú y Compra"), ("url", REPO_URL), ("stage", "stable")):
+        require(scalar(main_config, key)[0] == expected, "Metadato main de app no válido: " + key)
+    repository = read_at(root, beta_sha, "repository.yaml").decode("utf-8")
+    for key, expected, value in (("name", "Menú y Compra (beta)", "Menú y Compra"), ("url", REPO_URL + "#beta", REPO_URL)):
+        repository = replace_scalar(repository, key, expected, value)
+    require(repository.encode() == read_at(root, main_sha, "repository.yaml"),
+            "repository.yaml cambia fuera de nombre/URL Beta; revisión manual necesaria.")
+    return {"scope": "app+integration", "app_version": requested, "app_beta_version": beta, "app_previous_version": old}
+
+
+def check_app_argument(args, state):
+    expected = state.get("app_version") if state.get("scope") == "app+integration" else None
+    require(getattr(args, "app_stable_version", None) == expected,
+            "Repite el mismo --app-stable-version de prepare (sólo para promoción con app).")
+
+
+def stable_guide(app, integration, beta, previous):
+    return (f"**App estable {app} · integración estable {integration}.**\n\n"
+            "## Instalar o actualizar la entrega estable\n\n"
+            "1. Copia completa Supervisor/HA y exportación JSON de cada app; pausa Telegram y espera acciones en curso.\n"
+            f"2. En Marketplace apaga Pre-release, selecciona e instala expresamente **{integration}** y **reinicia Core**. "
+            "Apagar el interruptor no instala otra versión por sí solo. La integración usa un único dominio `menu_compra`; "
+            f"admite la app anterior {previous}, la Beta {beta} y la estable {app} durante la transición.\n"
+            f"3. Actualiza la **misma app normal** a **{app}** desde `{REPO_URL}` sin `#beta`. "
+            "Conserva slug `menu_compra`, `/data`, claves, ID de entrada y opciones. No desinstales ni recrees la entrada. "
+            f"Instalador local nuevo: `menu-compra-ha-{app}-instalar.zip`; copia `menu_compra/` completa, "
+            "con Dockerfile y config.yaml juntos, a `/local_apps/menu_compra/` (antiguo `/addons/menu_compra/`), nunca ambas rutas.\n"
+            "4. Desde Beta, local u otro origen **no es actualización en el mismo sitio**: cada identidad tiene `/data`, "
+            "origen, clave y entrada propios. Copia ambos lados y elige cuál conservar si cambiaron ambos. "
+            "Restaurar una **COPIA del JSON elegido REEMPLAZA todo el destino, no mezcla**; no hay sincronización ni rollback automático. "
+            "Verifica datos y entrada estable; detén Beta, desactiva su autoarranque y sólo su entrada antes de reactivar Telegram. "
+            "Nunca la misma entidad/chats activos en dos entradas.\n\n"
+            "Sin cambios de BD, API ni UI funcional durante la promoción; se conservan SQLite 4, JSON 3 y bridge v1. "
+            "Las dependencias, Dockerfile y el lock son exactamente los probados en la beta; exige CI nueva completa, "
+            "incluidos contenedores amd64/arm64. No certifica una instalación física ni Telegram real. "
+            f"[Procedimiento público]({REPO_URL}/blob/main/PUBLICAR.md).\n")
+
+
+def archive_guide(original, heading, guide):
+    return (heading + "\n\n" + guide + "\n<details>\n<summary>Documentación beta original (histórica)</summary>\n\n" +
+            original + "\n</details>\n")
+
+
+def app_planned_changes(root, beta_sha, beta, stable, integration, previous):
+    changes = {}
+    config = read_at(root, beta_sha, APP_CONFIG).decode("utf-8")
+    for key, expected, value in (("version", beta, stable), ("name", "Menú y Compra (beta)", "Menú y Compra"),
+                                 ("panel_title", "Menú y Compra (beta)", "Menú y Compra"),
+                                 ("url", REPO_URL + "#beta", REPO_URL), ("stage", "experimental", "stable")):
+        config = replace_scalar(config, key, expected, value)
+    changes[APP_CONFIG] = config.encode()
+    repository = read_at(root, beta_sha, "repository.yaml").decode("utf-8")
+    for key, expected, value in (("name", "Menú y Compra (beta)", "Menú y Compra"), ("url", REPO_URL + "#beta", REPO_URL)):
+        repository = replace_scalar(repository, key, expected, value)
+    changes["repository.yaml"] = repository.encode()
+    main = read_at(root, beta_sha, APP_MAIN).decode("utf-8")
+    require(app_version(main.encode()) == beta, "VERSION beta incoherente.")
+    main, count = re.subn(r"(?m)^(VERSION[ \t]*=[ \t]*)([\"'])" + re.escape(beta) + r"\2([ \t]*(?:#.*)?)$",
+                          lambda m: m[1] + json.dumps(stable) + m[3], main)
+    require(count == 1, "VERSION debe ser un literal en una sola línea.")
+    changes[APP_MAIN] = main.encode()
+    init = read_at(root, beta_sha, APP_INIT).decode("utf-8")
+    doc = ast.get_docstring(ast.parse(init), clean=False)
+    require(doc is not None and doc.count(beta) == 1 and init.count(beta) == 1,
+            "La versión de __init__.py debe estar sólo en su docstring.")
+    changes[APP_INIT] = init.replace(beta, stable).encode()
+    index = read_at(root, beta_sha, APP_INDEX).decode("utf-8")
+    index, resources = re.subn(r"(?<=\?v=)" + re.escape(beta) + r'(?=["\'])', stable, index)
+    index, footer = re.subn(r'(<span id="app-version">)v' + re.escape(beta) + r"(</span>)",
+                           lambda m: m[1] + "v" + stable + m[2], index)
+    require(resources > 0 and footer == 1, "Falta versión beta en recursos/pie del HTML.")
+    changes[APP_INDEX] = index.encode()
+    guide = stable_guide(stable, integration, beta, previous)
+    for name in APP_DOCS:
+        original = read_at(root, beta_sha, name).decode("utf-8")
+        changes[name] = archive_guide(original, "# Menú y Compra · " + stable + " estable", guide).encode()
+    original = read_at(root, beta_sha, APP_CHANGELOG).decode("utf-8")
+    first, separator, rest = original.partition("\n")
+    entry = (f"\n## {stable} · estable\n\n- Promoción de `{beta}`: mismos código funcional, dependencias, lock con hashes "
+             "y Dockerfile probados en beta; sólo versión, identidad visible, stage, enlaces y documentación de publicación.\n"
+             f"- Integración {integration} primero y reinicio Core; después actualizar la misma app normal, sin desinstalar.\n"
+             "- Beta conserva rama e identidad separadas; copia JSON reemplaza destino, no mezcla. Sin migración de BD/API.\n")
+    changes[APP_CHANGELOG] = (first + separator + entry + rest).encode()
+    return changes
+
+
+def planned_changes(root, beta_sha, beta_version, stable, main_sha, app_stable=None):
     old = read_at(root, beta_sha, MANIFEST)
     manifest = json.loads(old)
     require(manifest.get("domain") == "menu_compra" and manifest.get("version") in {beta_version, stable},
@@ -348,6 +500,24 @@ def planned_changes(root, beta_sha, beta_version, stable, main_sha):
              "- No actualiza la app estable ni la app Beta de Supervisor; datos y protocolo intactos.\n"
              "- Instalar la integración estable y reiniciar Core. No requiere actualizar la app.\n")
     changes[CHANGELOG] = (first + separator + entry + rest).encode("utf-8")
+    if app_stable is not None:
+        beta_app = app_version(read_at(root, beta_sha, APP_MAIN))
+        previous = app_version(read_at(root, main_sha, APP_MAIN))
+        changes.update(app_planned_changes(root, beta_sha, beta_app, app_stable, stable, previous))
+        guide = stable_guide(app_stable, stable, beta_app, previous)
+        for name in DOCS:
+            original = read_at(root, beta_sha, name).decode("utf-8")
+            heading = (f"# Beta archivada · integración {beta_version} · app {beta_app}" if name == "BETA.md"
+                       else "# Menú y Compra" if name == "README.md" else "# Home Assistant y Telegram")
+            changes[name] = archive_guide(original, heading, guide).encode()
+        entry = (f"\n## {stable} · estable\n\n- Promoción de `{beta_version}`: mismo código funcional de integración; "
+                 "sólo versión, documentación y metadatos de publicación.\n"
+                 f"- Compatible con app {previous}, Beta {beta_app} y nueva estable {app_stable}. "
+                 "Instalar integración y reiniciar Core antes de actualizar la app normal.\n"
+                 "- La app Beta conserva rama e identidad separadas; no se fusionan datos.\n")
+        original = read_at(root, beta_sha, CHANGELOG).decode("utf-8")
+        first, separator, rest = original.partition("\n")
+        changes[CHANGELOG] = (first + separator + entry + rest).encode()
     return {name: data for name, data in changes.items() if data != read_at(root, beta_sha, name)}
 
 
@@ -359,13 +529,20 @@ def verify_candidate(root, state):
     require(git(root, "rev-parse", "HEAD") == state["candidate_sha"], "HEAD no es el candidato exacto; no se publica otro SHA.")
     parents = git(root, "rev-list", "--parents", "-n", "1", "HEAD").split()
     require(parents == [state["candidate_sha"], state["beta_sha"]], "El candidato no es un único commit sobre el tag beta.")
-    expected = planned_changes(root, state["beta_sha"], state["beta_tag"][1:], state["stable_version"], state["main_old_sha"])
+    requested = state.get("app_version") if state.get("scope") == "app+integration" else None
+    scope = app_scope(root, state["beta_sha"], state["main_old_sha"], requested)
+    require(all(state.get(key, value) == value for key, value in scope.items()), "Estado app/scope incoherente.")
+    expected = planned_changes(root, state["beta_sha"], state["beta_tag"][1:], state["stable_version"], state["main_old_sha"], requested)
     changed = set(git(root, "diff", "--name-only", state["beta_sha"], "HEAD").splitlines())
-    require(changed == set(expected) and changed <= ALLOWED, "El candidato contiene cambios no autorizados.")
+    require(changed == set(expected) and changed <= (ALLOWED | APP_ALLOWED if requested else ALLOWED),
+            "El candidato contiene cambios no autorizados.")
     for name, data in expected.items():
         require(read_at(root, "HEAD", name) == data, "Cambio no autorizado en " + name)
-    require(tree(root, "HEAD", "menu_compra") == tree(root, state["main_old_sha"], "menu_compra"),
-            "La app difiere de main estable; este CLI sólo admite integración.")
+    # Compare every app blob with the tested beta, except the exact deterministic edits.
+    beta_tree = tree(root, state["beta_sha"], "menu_compra")
+    expected_app = dict(beta_tree)
+    expected_app.update({name: blob_id(data) for name, data in expected.items() if name.startswith("menu_compra/")})
+    require(tree(root, "HEAD", "menu_compra") == expected_app, "La app contiene cambios ajenos a la beta probada.")
 
 
 def remote_guards(api, state, allow_main=False):
@@ -408,6 +585,7 @@ def prepare(root, args, api=None, user=None):
     path = state_path(root, args.stable_version)
     if path.exists():
         state = read_state(root, args.beta_tag, args.stable_version)
+        check_app_argument(args, state)
         verify_candidate(root, state)
         remote_guards(api, state)
         if not args.no_push:
@@ -435,9 +613,8 @@ def prepare(root, args, api=None, user=None):
     require(re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", old_version) is not None and
             tuple(map(int, old_version.split("."))) < tuple(map(int, args.stable_version.split("."))),
             "La versión estable debe superar la versión actual de main.")
-    require(tree(root, beta_sha, "menu_compra") == tree(root, main_sha, "menu_compra"),
-            "La beta cambia la app: este CLI es exclusivamente para la integración.")
-    for metadata in ("repository.yaml", "hacs.json", ".github/workflows/ci.yml", ".github/workflows/hacs.yml"):
+    scope = app_scope(root, beta_sha, main_sha, getattr(args, "app_stable_version", None))
+    for metadata in ("hacs.json", ".github/workflows/ci.yml", ".github/workflows/hacs.yml"):
         require(read_at(root, beta_sha, metadata) == read_at(root, main_sha, metadata),
                 metadata + " cambia la distribución/CI estable: revisión manual necesaria, no se omiten controles.")
     stable_tag = "v" + args.stable_version
@@ -450,7 +627,8 @@ def prepare(root, args, api=None, user=None):
     protected = snapshot(api)
     published_beta = next((r for r in protected["releases"] if r["id"] == release["id"]), None)
     require(published_beta is not None, "No se pudo conservar la evidencia de la beta pública.")
-    changes = planned_changes(root, beta_sha, beta_version, args.stable_version, main_sha)
+    changes = planned_changes(root, beta_sha, beta_version, args.stable_version, main_sha,
+                              scope["app_version"] if scope["scope"] == "app+integration" else None)
     # Validar todo antes de la primera escritura.
     if not args.no_push:
         require(user is not None, "Falta identidad autenticada.")
@@ -460,13 +638,13 @@ def prepare(root, args, api=None, user=None):
         (root / relative).write_bytes(data)
     git(root, "add", "--", *sorted(changes))
     git(root, "-c", "user.name=" + name, "-c", "user.email=" + email, "-c", "commit.gpgsign=false",
-        "commit", "-m", f"Promote integration {args.beta_tag} to {stable_tag}")
+        "commit", "-m", f"Promote {scope['scope']} {args.beta_tag} to {stable_tag}")
     state = {"schema": 1, "repo": REPO, "beta_tag": args.beta_tag, "beta_sha": beta_sha,
              "stable_version": args.stable_version, "stable_tag": stable_tag, "branch": branch,
              "main_old_sha": main_sha, "latest_id": latest["id"], "protected": protected,
              "published_beta_digest": digest(json.dumps(published_beta, sort_keys=True).encode("utf-8")),
              "candidate_sha": git(root, "rev-parse", "HEAD"), "pushed": False,
-             "promotion_id": uuid.uuid4().hex}
+             "promotion_id": uuid.uuid4().hex, **scope}
     save(root, state)
     verify_candidate(root, state)
     remote_guards(api, state)
@@ -628,19 +806,26 @@ def collect_payload(root, api, state, runs):
     integration = {p.relative_to(root).as_posix() for p in builder.integration_files(candidates, root)}
     require("PUBLICAR.md" in integration, "PUBLICAR.md debe estar también en INTEGRATION_DOCS.")
     app = {name for name in names if name.startswith("menu_compra/")}
-    require(app == set(tree(root, state["main_old_sha"], "menu_compra")), "El instalador omite archivos de la app estable.")
+    require(app == set(tree(root, state["candidate_sha"], "menu_compra")), "El instalador omite archivos de la app candidata.")
     version = state["stable_version"]
+    expected_app_version = state.get("app_version", builder.APP_VERSION)
+    require(builder.APP_VERSION == expected_app_version, "La versión del builder no coincide con la app candidata.")
     filenames = {"source": f"menu-compra-ha-{version}.zip", "integration": f"menu-compra-ha-{version}-integracion.zip",
-                 "app": f"menu-compra-ha-{builder.APP_VERSION}-instalar.zip"}
+                 "app": f"menu-compra-ha-{expected_app_version}-instalar.zip"}
     payload = {kind: one_suffix(py, "ci-dist/" + filename) for kind, filename in filenames.items()}
     check_zip_content(payload["source"], names, tracked, "menu-compra-ha/")
     check_zip_content(payload["integration"], integration, tracked)
     check_zip_content(payload["app"], app, tracked)
-    public = {filenames[kind]: payload[kind] for kind in ("integration", "source")}
+    app_update = state.get("scope") == "app+integration"
+    public = {filenames[kind]: payload[kind] for kind in (("integration", "source", "app") if app_update else ("integration", "source"))}
+    if app_update:
+        require(all(asset["name"] != filenames["app"] for release in state["protected"]["releases"] for asset in release["assets"]),
+                "El nombre del instalador ya existe en un histórico; no se duplica ni sustituye.")
     public["SHA256SUMS"] = "".join(f"{digest(data)}  {name}\n" for name, data in sorted(public.items())).encode("ascii")
-    # El instalador se verifica pero NO se vuelve a publicar con el mismo nombre histórico.
+    # Unchanged app: verify but never republish its historical installer.
     state["evidence"] = {"runs": runs, "junit_counts": counts, "core_checks": core["check_count"],
-                         "requires_app_update": False, "installer_sha256": digest(payload["app"])}
+                         "requires_app_update": app_update, "app_version": expected_app_version,
+                         "scope": state.get("scope", "integration"), "installer_sha256": digest(payload["app"])}
     state["public_assets"] = {name: digest(data) for name, data in public.items()}
     save(root, state)
     return public
@@ -680,6 +865,7 @@ def check_remote_candidate(api, state):
 def publish(root, args, api=None):
     versions(args.beta_tag, args.stable_version)
     state = read_state(root, args.beta_tag, args.stable_version)
+    check_app_argument(args, state)
     verify_candidate(root, state)
     if api is None:
         api, _ = authenticate(root)
@@ -713,9 +899,15 @@ def publish(root, args, api=None):
         state["tag_created"] = True
         save(root, state)
         if existing is None:
+            app_note = (f"App estable {state['app_version']}; requires_app_update: true (reparación de dependencias). "
+                        f"La integración sigue compatible con app {state['app_previous_version']} y Beta {state['app_beta_version']}. "
+                        "Instala la integración y reinicia Core "
+                        "antes de actualizar la misma app normal. Desde Beta, copia explícita: JSON reemplaza destino, no mezcla. "
+                        "La rama Supervisor #beta no cambia.\n\n" if state.get("scope") == "app+integration" else
+                        "App estable sin cambios; requires_app_update: false. Instala la integración y reinicia Core. "
+                        "No actualices ni reinstales la app. La rama Supervisor #beta no cambia.\n\n")
             body = (f"Integración {state['stable_version']}, promoción de {state['beta_tag']}.\n\n"
-                    "App estable sin cambios; requires_app_update: false. Instala la integración y reinicia Core. "
-                    "No actualices ni reinstales la app. La rama Supervisor #beta no cambia.\n\n"
+                    + app_note +
                     f"Candidato: {state['candidate_sha']}\n\n"
                     f"CI: https://github.com/{REPO}/actions/runs/{runs['ci.yml']['id']}\n"
                     f"HACS: https://github.com/{REPO}/actions/runs/{runs['hacs.yml']['id']}\n\n"
@@ -723,7 +915,8 @@ def publish(root, args, api=None):
                     "<!-- promotion:" + state["promotion_id"] + " -->")
             existing = api.request("POST", PREFIX + "/releases", {
                 "tag_name": state["stable_tag"], "target_commitish": state["candidate_sha"],
-                "name": "Integración " + state["stable_version"], "body": body,
+                "name": "Integración " + state["stable_version"] +
+                        (" · app " + state["app_version"] if state.get("scope") == "app+integration" else ""), "body": body,
                 "draft": True, "prerelease": False, "make_latest": "false", "generate_release_notes": False})
             state["release_id"] = existing["id"]
             save(root, state)
@@ -763,6 +956,7 @@ def publish(root, args, api=None):
 def verify(root, args, api=None):
     versions(args.beta_tag, args.stable_version)
     state = read_state(root, args.beta_tag, args.stable_version)
+    check_app_argument(args, state)
     verify_candidate(root, state)
     api = api or readonly_api(root)
     remote_guards(api, state, allow_main=True)
@@ -786,6 +980,7 @@ def main(argv=None):
                                                  "verify": "Verifica publicación sin escribir en GitHub."}[name])
         command.add_argument("--beta-tag", required=True, help="Tag prerelease publicado, p. ej. v1.3.0b1.")
         command.add_argument("--stable-version", required=True, help="Versión estable X.Y.Z, p. ej. 1.3.0.")
+        command.add_argument("--app-stable-version", help="Obligatoria si la beta cambia la app: X.Y.Z, p. ej. 1.1.2; repetir en los tres comandos.")
         if name == "prepare":
             command.add_argument("--no-push", action="store_true", help="Crea commit/estado local sin escribir en GitHub; no necesita token.")
         if name == "publish":
@@ -798,9 +993,11 @@ def main(argv=None):
         result = {"prepare": prepare, "publish": publish, "verify": verify}[args.command](ROOT, args)
         print(json.dumps({"command": args.command, "candidate_sha": result["candidate_sha"],
                           "branch": result["branch"], "stable_tag": result["stable_tag"],
-                          "requires_app_update": False, "complete": result.get("complete", False)}, ensure_ascii=False, indent=2))
+                          "app_version": result.get("app_version"), "scope": result.get("scope", "integration"),
+                          "requires_app_update": result.get("scope") == "app+integration",
+                          "complete": result.get("complete", False)}, ensure_ascii=False, indent=2))
         return 0
-    except (Stop, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, ET.ParseError, zipfile.BadZipFile) as error:
+    except (Stop, ValueError, KeyError, TypeError, SyntaxError, OSError, subprocess.SubprocessError, ET.ParseError, zipfile.BadZipFile) as error:
         # Sólo Stop contiene mensajes controlados; errores de librerías pueden incluir URLs/headers.
         message = str(error) if isinstance(error, Stop) else "Datos, entorno o respuesta incompatibles; operación bloqueada sin omitir controles."
         print("ERROR: " + message, file=sys.stderr)

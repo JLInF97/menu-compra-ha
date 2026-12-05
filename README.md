@@ -1,24 +1,32 @@
 # Menú y Compra para Home Assistant
 
-**Beta de integración 1.3.0b1 · app normal estable 1.1.1, sin actualizarla.** Esta entrega cambia solo Telegram: compra compacta y varios productos separados por comas. No instala ni requiere una app Beta, ni añadir `#beta`. La integración estable de referencia sigue siendo **1.2.1**; la beta no cambia `main`, la app ni `repository.yaml`. «Marca» sigue siendo solo presentación: se conservan claves `supermarket*`, IDs y valores, sin migración.
+**Beta: integración 1.3.0b1 · app Beta 1.1.2b1 opcional.** Telegram incorpora compra compacta y varios productos separados por comas; puedes probarlo con tu **app normal estable 1.1.1 ya funcionando, sin actualizarla**. La app Beta corrige el empaquetado y las dependencias de producción para nuevas construcciones Docker, sin cambiar interfaz, esquema ni API. La referencia estable en `main` sigue siendo **app 1.1.1 / integración 1.2.1**; no cambia durante esta publicación. «Marca» sigue siendo solo presentación: se conservan claves `supermarket*`, IDs y valores, sin migración.
 
 <img src="menu_compra/icon.png" alt="Icono de Menú y Compra" width="96" height="96">
 
 Menú semanal, lista de la compra compartida y catálogo con precios por marca, en castellano. Los datos se guardan en tu Home Assistant OS, en una única base SQLite; sin cuentas propias de la app ni servicios de IA.
 
-## Probar la beta solo de integración
+## Probar Telegram beta con tu app actual
 
-Necesitas **Core 2026.11.1 o posterior** y tu app normal **1.1.1** funcionando. No cambies Core al canal beta ni cambies de app.
+Necesitas **Core 2026.11.1 o posterior** y tu app normal **1.1.1** funcionando. No cambies Core al canal beta. Para Telegram no necesitas cambiar de app; para probar además el empaquetado nuevo, usa la app Beta opcional descrita abajo.
 
 1. Haz copia de seguridad de Supervisor/HA y exporta un JSON de la app. Conserva ID de entrada y opciones Telegram; no borres datos, claves ni entradas.
 2. Añade `https://github.com/JLInF97/menu-compra-ha` a **Ajustes → Marketplace → Añadir desde enlace**, tipo **Integración**. En HACS ya instalado utiliza su opción equivalente para mostrar prereleases.
 3. En **Dispositivos y servicios → Marketplace → dispositivo del repositorio Menú y Compra**, **habilita primero la entidad Pre-release**, deshabilitada por defecto, y **después enciende su interruptor**. Selecciona expresamente **1.3.0b1** / `v1.3.0b1` si está disponible en la release.
-4. Instala solo la integración y **reinicia Home Assistant Core**, no solo la app. Esta conserva **1.1.1**, identidad, `/data`, base, clave y entrada. No hace falta actualizarla ni usar `#beta`.
+4. Instala la integración y **reinicia Home Assistant Core**, no solo la app. Si conservas tu app actual, mantiene **1.1.1**, identidad, `/data`, base, clave y entrada. Un único dominio atiende todas las entradas, incluidas las Beta.
 5. Comprueba `/compra` y `/comprar leche, 2 pan, 1,4 manzanas` en tu Telegram existente. Para configurarlo por primera vez: **Menú y Compra → Configurar → Telegram**, selecciona su entidad de eventos y chats permitidos. Campos vacíos lo desactivan.
 
-`/compra` presenta cantidades compactas: **1ud** → nombre sin prefijo, **2ud** → `2x nombre`, **1.4kg** → `1,4kg x nombre`. Conserva marcar/desmarcar y quitar con confirmación; ya no muestra IDs, contadores ni botones ±1. Si crece, se reparte automáticamente respetando el máximo de texto de Telegram (**4096 caracteres**) y el presupuesto conservador de la implementación (**100 botones por mensaje**), sin paginación manual. Los lotes `/comprar` procesan cada producto por separado: puede haber éxitos y errores parciales; **no son atómicos**. Consulta [BETA.md](BETA.md) y [Telegram](HA_TELEGRAM.md).
+`/compra` presenta cantidades compactas: **1ud** → nombre sin prefijo, **2ud** → `2x nombre`, **1.4kg** → `1,4kg x nombre`. Conserva marcar/desmarcar y quitar con confirmación; ya no muestra ordinales visibles, IDs, contadores ni botones ±1. Si crece, se reparte automáticamente respetando el máximo de texto de Telegram (**4096 caracteres**) y el presupuesto conservador de la implementación (**100 botones por mensaje**), sin paginación manual. El tercer Marcar actúa sobre la tercera fila del snapshot, no sobre una posición recalculada. Los lotes `/comprar` validan toda la sintaxis antes de escribir (máximo **20 productos**) y después procesan cada producto por separado: puede haber éxitos y errores parciales; **no son atómicos**. Se conservan TTL de 10 minutos, un solo uso, actor/chat/bot/tema, deduplicación y confirmaciones. Consulta [BETA.md](BETA.md) y [Telegram](HA_TELEGRAM.md).
 
 Para volver, apaga Pre-release, **selecciona e instala explícitamente la última integración estable** (referencia actual: **1.2.1**) y reinicia Core. Apagar el interruptor no realiza un downgrade. No hay rollback automático de datos: las compras realizadas permanecen en la misma app.
+
+### App Beta opcional: producción reconstruible
+
+Para probar **app Beta 1.1.2b1**, añade `https://github.com/JLInF97/menu-compra-ha#beta` en la **tienda de aplicaciones de Supervisor**, no en Marketplace. Comprueba nombre y panel **Beta**, versión **1.1.2b1** y etapa **experimental**. El canal conserva slug `menu_compra`, pero su origen Supervisor `04d23e60` es distinto del normal estable `1872afc9`: **otra identidad, `/data`, base y clave; no se comparten ni sincronizan**. No toques la app normal para probarla. Una Beta 1.1.1b1 ya instalada desde ese mismo origen se actualiza en su propia ficha sin desinstalar y conserva sus datos.
+
+Antes de copiar datos, exporta ambos destinos y pausa Telegram: importar una **COPIA del JSON REEMPLAZA el destino, no fusiona**. Una entrada nueva no hereda autorización; nunca asignes el mismo bot/chat activo a dos instalaciones. [Pasos y seguridad](BETA.md#app-beta-opcional-112b1).
+
+El arreglo fija **OpenTelemetry API 1.45.2** y usa un **lock completo de producción con hashes** para evitar la incompatibilidad de arranque con 1.46.0 y FastAPI 0.162.5. Solo cambia empaquetado/dependencias y versión, metadatos, pie y caché; no la UI funcional, SQLite 4, JSON 3 ni bridge v1. El instalador ZIP es alternativa manual, no el método preferido frente al canal Supervisor.
 
 ## Versión estable: dos piezas
 
@@ -41,7 +49,7 @@ Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. P
 
 **¿Ya lo usabas?** Desde app **1.1.0**/integración **1.2.0** o anteriores: **copia Supervisor + exportación JSON → integración 1.2.1 → reinicio de Core → actualizar la misma app estable a 1.1.1**, sin desinstalar ni cambiar slug, claves o ID de entrada. Mantén Marketplace en estable y **Pre-release apagado** para evitar futuras betas; apagarlo no instala por sí solo otra versión. [Actualización y adopción por Marketplace](INSTALACION.md#actualizar).
 
-**¿Vienes de la antigua app Beta 1.1.1b1 / integración 1.2.1b1?** No son esta beta. No añadas `https://github.com/JLInF97/menu-compra-ha#beta` para probar 1.3.0b1: crea otra identidad y datos. Si ya la usas, sigue el [paso seguro a estable](INSTALACION.md#pasar-de-la-app-beta-a-estable). La integración sigue admitiendo esa app antigua, sin actualizar su rama ni su prerelease. No hay fusión, sincronización ni rollback automático de datos. [Guía histórica archivada](https://github.com/JLInF97/menu-compra-ha/blob/v1.2.1b1/BETA.md).
+**¿Vienes de la antigua app Beta 1.1.1b1 / integración 1.2.1b1?** La rama Supervisor `beta` avanza a **app 1.1.2b1**; los tags, releases y assets históricos no se reescriben. Actualizar la misma app Beta conserva su origen y datos, no la convierte en estable. La integración **1.3.0b1** es compatible con ambas apps Beta y la normal 1.1.1. Si quieres salir del canal, sigue el [paso seguro a estable](INSTALACION.md#pasar-de-la-app-beta-a-estable). No hay fusión, sincronización ni rollback automático de datos. [Guía histórica archivada](https://github.com/JLInF97/menu-compra-ha/blob/v1.2.1b1/BETA.md).
 
 ## Uso y documentación
 
@@ -52,7 +60,7 @@ Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. P
 | Guía | Contenido |
 | --- | --- |
 | [INSTALACION.md](INSTALACION.md) | Instalación nueva, adopción por Marketplace, actualizaciones, paso desde Beta, migración local/repositorio, ZIP y recuperación. |
-| [BETA.md](BETA.md) | Beta actual solo de integración, opt-in y regreso a estable; archivo de la antigua app Beta. |
+| [BETA.md](BETA.md) | Telegram beta, app Beta opcional con arreglo de producción, opt-in y regreso a estable; historia archivada. |
 | [PUBLICAR.md](PUBLICAR.md) | CLI pública del propietario: preparar y publicar la promoción estable tras probar la beta. |
 | [Guía de uso y copias](menu_compra/DOCS.md) | Funciones de la interfaz, datos compartidos, persistencia y restauración. |
 | [Home Assistant y Telegram](HA_TELEGRAM.md) | Telegram nativo, chats, comandos, acciones y seguridad; anexo histórico del blueprint. |
@@ -60,6 +68,6 @@ Necesitas Home Assistant OS, acceso de administrador e Internet para instalar. P
 | [PRUEBAS.md](PRUEBAS.md) · [VERIFICACION.md](VERIFICACION.md) | Procedimientos reproducibles y evidencias con sus límites. |
 | [Cambios de la app](menu_compra/CHANGELOG.md) · [Cambios de la integración](custom_components/menu_compra/CHANGELOG.md) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) | Historial y paquetes disponibles. |
 
-Las versiones de app e integración son independientes. Consulta la disponibilidad y notas de la versión concreta en Releases; esta guía no certifica una publicación ni una CI nueva. La beta se publica como prerelease sin cambiar latest estable; sus assets son integración, fuentes y SHA256, **no un instalador nuevo de app**. La CI puede construir también la app intacta para regresión. Consulta [GitHub Actions](https://github.com/JLInF97/menu-compra-ha/actions) para las pruebas de cada commit y [VERIFICACION.md](VERIFICACION.md) para su alcance: las fixtures y la CI no sustituyen la comprobación en un Home Assistant real.
+Las versiones de app e integración son independientes. Consulta la disponibilidad y notas concretas en Releases; esta guía no certifica publicación ni CI nueva. La prerelease **v1.3.0b1** mantiene latest estable y `main` intactos; incluye **`menu-compra-ha-1.1.2b1-instalar.zip`**, integración **1.3.0b1**, fuentes y **`SHA256SUMS`**. La futura promoción será **app estable 1.1.2 / integración 1.3.0**, no una versión ya publicada: el propietario debe indicar explícitamente ambas versiones en la [CLI pública](PUBLICAR.md). Consulta [GitHub Actions](https://github.com/JLInF97/menu-compra-ha/actions) y [VERIFICACION.md](VERIFICACION.md): las fixtures y la CI no sustituyen Core/Supervisor/Telegram reales ni hardware aarch64 físico.
 
 [Repositorio](https://github.com/JLInF97/menu-compra-ha) · [Licencia MIT](LICENSE), copyright Jesús.

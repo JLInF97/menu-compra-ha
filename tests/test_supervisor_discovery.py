@@ -16,6 +16,7 @@ import uvicorn
 
 from app.ha_bridge import BridgeState
 from app.main import create_app
+from tools.build_release import APP_VERSION
 from app.supervisor_discovery import (
     INTERVAL, RESPONSE_LIMIT, SupervisorDiscovery, SupervisorError,
     SupervisorTransport, UnixHTTPConnection, valid_record,
@@ -66,7 +67,7 @@ def test_real_tcp_full_lifecycle_keys_disable_reenable_and_restart(tmp_path, cap
         fixture = app.state.supervisor_fixture
         token = client.post("/api/ha/token").json()["token"]
         assert client.get("/bridge/v1/health", headers={"Authorization": "Bearer " + token}).json() == {
-            "status": "ok", "version": "1.1.1"}
+            "status": "ok", "version": APP_VERSION}
         with fixture.lock:
             payload = next(iter(fixture.announcements.values()))
             assert payload == {"service": "menu_compra", "config": {

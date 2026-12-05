@@ -127,7 +127,7 @@ class BridgeClient:
         data = await self._request("GET", "health")
         if (not isinstance(data, dict) or data.get("status") != "ok"
                 or not isinstance(data.get("version"), str)
-                or data["version"] not in {"0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1"}):
+                or data["version"] not in {"0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1", "1.1.2b1", "1.1.2"}):
             raise BridgeError("Se necesita un bridge compatible de Menú y Compra.")
         return data
 

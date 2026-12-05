@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import math
 
 import pytest
+from tools.build_release import APP_VERSION
 
 from test_ha_support import aiohttp, api, create_product, pure_module, real_backend, ui
 from test_ha_support import anyio_backend as anyio_backend
@@ -15,7 +16,7 @@ settings = pure_module("settings")
 @pytest.mark.anyio
 async def test_client_real_shopping_menu_and_catalogue():
     async with real_backend() as b:
-        assert (await b.client.health())["version"] == "1.1.1"
+        assert (await b.client.health())["version"] == APP_VERSION
         product = await create_product(b)
         assert (await b.client.products("Lech"))["matches"][0]["id"] == product["id"]
         assert (await b.client.product(product["id"]))["name"] == "Leche"

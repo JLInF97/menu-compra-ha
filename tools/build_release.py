@@ -8,11 +8,22 @@ from io import BytesIO
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION = "1.1.1"
+
+
+def read_app_version(path=ROOT / "menu_compra/app/main.py"):
+    """Leer VERSION literal sin importar la app ni sus dependencias."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    values = [node.value for node in tree.body if isinstance(node, ast.Assign)
+              and any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets)]
+    if len(values) != 1 or not isinstance(values[0], ast.Constant) or not isinstance(values[0].value, str):
+        raise ValueError("La app debe declarar una única VERSION literal")
+    return values[0].value
+
+
+APP_VERSION = read_app_version()
 INTEGRATION_VERSION = json.loads((ROOT / "custom_components/menu_compra/manifest.json").read_text(encoding="utf-8"))["version"]
-# Alcance de esta entrega (también su promoción): solo integración. No deducir
-# una actualización de app de su versión ni de generar su ZIP para regresión CI.
-REQUIRES_APP_UPDATE = False
+# Esta entrega incluye la reparación de dependencias de producción de la app.
+REQUIRES_APP_UPDATE = True
 # Compatibilidad: VERSION siempre identifica la integración, nunca la app.
 VERSION = INTEGRATION_VERSION
 INTEGRATION_DOCS = {"INSTALACION.md", "HA_TELEGRAM.md", "ENLACE_AUTOMATICO.md", "BETA.md", "PUBLICAR.md", "LICENSE"}
@@ -24,7 +35,7 @@ PUBLICATION_GUIDES = ("PUBLICAR.md", "docs/PUBLICAR.md")
 SOURCE_REQUIRED += [name for name in ("docs/PUBLICAR.md", "tools/promote_beta.py") if (ROOT / name).is_file()]
 REQUIRED = [
     "menu_compra/config.yaml", "menu_compra/Dockerfile", "menu_compra/run.sh", "menu_compra/LICENSE",
-    "menu_compra/requirements.txt", "menu_compra/app/__init__.py", "menu_compra/app/main.py", "menu_compra/app/db.py",
+    "menu_compra/requirements.txt", "menu_compra/requirements.lock", "menu_compra/app/__init__.py", "menu_compra/app/main.py", "menu_compra/app/db.py",
     "menu_compra/app/models.py", "menu_compra/app/backup.py",
     "menu_compra/app/ha_bridge.py",
     "menu_compra/app/supervisor_discovery.py",
@@ -34,7 +45,7 @@ REQUIRED = [
     "menu_compra/app/static/icons/icon-32.png", "menu_compra/app/static/icons/icon-180.png",
     "menu_compra/app/static/icons/icon-192.png", "menu_compra/app/static/icons/icon-512.png",
 ]
-SUFFIXES = {".py", ".html", ".js", ".css", ".yaml", ".yml", ".txt", ".md", ".sh", ".toml", ".cmd", ".json", ".xml", ".png", ".ico"}
+SUFFIXES = {".py", ".html", ".js", ".css", ".yaml", ".yml", ".txt", ".md", ".sh", ".toml", ".cmd", ".json", ".xml", ".png", ".ico", ".lock"}
 PRIVATE_NAMES = {"ha_bridge.json", "ha_discovery.json", "secrets.yaml", "options.json"}
 HA_REQUIRED = ["custom_components/menu_compra/__init__.py", "custom_components/menu_compra/config_flow.py",
                "custom_components/menu_compra/manifest.json", "custom_components/menu_compra/services.yaml", "custom_components/menu_compra/LICENSE",
@@ -111,7 +122,7 @@ def validate_archive(path, prefix=""):
         if b"\r" in shell or not shell.startswith(b"#!/bin/sh\n"):
             raise ValueError("run.sh debe conservar shebang y finales LF")
         dockerfile = archive.read(prefix + "menu_compra/Dockerfile").decode("utf-8")
-        for instruction in ("FROM python:3.12-slim", "COPY requirements.txt", "COPY app", "COPY run.sh"):
+        for instruction in ("FROM python:3.12-slim", "COPY requirements.txt", "COPY requirements.lock", "--require-hashes -r requirements.lock", "COPY app", "COPY run.sh"):
             if instruction not in dockerfile:
                 raise ValueError("Dockerfile incompleto: " + instruction)
         from PIL import Image

@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.1.2b1 · BETA opt-in
+
+- Reparación de producción: FastAPI 0.162.5 utiliza argumentos posicionales para el logger; OpenTelemetry API 1.46.0 los hace keyword-only y causa HTTP 500. Se fija OpenTelemetry API 1.45.2 y se añade `requirements.lock` transitivo completo con hashes, instalado por Docker con `--require-hashes`.
+- App distribuida en `https://github.com/JLInF97/menu-compra-ha#beta`, nombre/panel **Menú y Compra (beta)**, stage experimental y mismo slug `menu_compra`. Actualizar la misma app Beta conserva `/data`, clave y entrada; pasar desde estable/local es otra identidad y requiere elegir datos, no fusiona ni sincroniza.
+- Integración asociada **1.3.0b1**, instalada primero desde Marketplace con Pre-release y reinicio Core. Sus mejoras de compra Telegram no rediseñan la app. UI gráfica/marca aprobada intactas salvo versión/pie/caché; sin cambios de datos/API ni esquemas (SQLite 4, JSON 3, bridge v1).
+- La estable app 1.1.1/integración 1.2.1 y su publicación permanecen intactas. Copia Supervisor + JSON antes de probar; no actives la misma entidad/chats en ambas entradas. Consulta las evidencias del commit/release: estas notas no certifican Docker, HA OS ni Telegram reales.
+
 ## 1.1.1 · estable
 
 - Promoción de app 1.1.1b1 a estable con el mismo cambio de presentación «Supermercado» → «Marca». Conserva claves `supermarket*` de API/JSON, IDs, valores y funcionamiento; sin migración. SQLite 4, JSON 3 y bridge v1 no cambian.

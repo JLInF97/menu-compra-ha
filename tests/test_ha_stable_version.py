@@ -6,7 +6,7 @@ import pytest
 from test_ha_support import pure_module
 
 
-@pytest.mark.parametrize('version,valid', [('0.6.0',True),('1.0.0',True),('1.1.0',True),('1.1.1b1',True),('1.1.1b2',False),('1.1.1',True),('2.0.0b1',False),('9.0.0',False)])
+@pytest.mark.parametrize('version,valid', [('0.6.0',True),('1.0.0',True),('1.1.0',True),('1.1.1b1',True),('1.1.1b2',False),('1.1.1',True),('1.1.2b1',True),('1.1.2',True),('1.1.2b2',False),('v1.1.2',False),('1.1.2+local',False),('2.0.0b1',False),('9.0.0',False)])
 def test_bridge_version_validator_for_staged_upgrade(version, valid):
     api = pure_module('api')
     class StatusFixture:

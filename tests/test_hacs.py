@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from tools.check_hacs import COMPONENT_PATH, ROOT, check, png_size
-from tools.build_release import INTEGRATION_VERSION
+from tools.build_release import APP_VERSION, INTEGRATION_VERSION
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def test_local_distribution_contract_and_separate_versions():
     assert "custom_components/menu_compra/brand/icon.png" in report["files"]
     assert not any(name.endswith((".pyc", ".pyo")) for name in report["files"])
     config = yaml.safe_load((ROOT / "menu_compra/config.yaml").read_text(encoding="utf-8"))
-    assert config["version"] == "1.1.1", "La app y la integración conservan versiones independientes"
+    assert config["version"] == APP_VERSION, "La app y la integración conservan versiones independientes"
 
 
 @pytest.mark.parametrize("version", ["1.2.0", "1.2.1", "1.2.1b1", "1.2.1a2", "1.2.1rc1", "1.3.0b1", "1.3.0"])

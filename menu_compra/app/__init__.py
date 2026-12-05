@@ -1,1 +1,1 @@
-"""Menú y Compra, versión 1.1.1."""
+"""Menú y Compra, versión 1.1.2b1."""

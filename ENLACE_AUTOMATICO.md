@@ -2,11 +2,17 @@
 
 **Estable: app 1.1.1 · integración 1.2.1 · Core 2026.11.1 o posterior.** «Marca» es solo presentación: sin migración; conserva claves `supermarket*`, IDs y valores. Las entradas por origen mantienen el comportamiento de la beta.
 
-La integración 1.2.1 sigue admitiendo app Beta 1.1.1b1, que queda como versión antigua sin actualizar su rama/prerelease. `#beta` conserva otra identidad Supervisor: `/data`, base, origen, clave y entrada propios. No reutilices claves/orígenes ni fuerces su entrada a apuntar a estable; no hay base compartida, sincronización, fusión ni rollback automático de datos. [Paso desde Beta](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Historia beta](https://github.com/JLInF97/menu-compra-ha/blob/main/BETA.md).
+**Beta actual: integración 1.3.0b1 / app Beta 1.1.2b1 opcional.** Telegram se puede probar con app normal **1.1.1 ya funcionando, sin actualizarla**. La app Beta corrige empaquetado/dependencias de producción: **OpenTelemetry API 1.45.2** y **lock completo de producción con hashes** evitan la incompatibilidad de arranque de FastAPI 0.162.5 con 1.46.0 en construcciones Docker nuevas. Solo cambia empaquetado/dependencias, versión, metadatos y pie/caché; sin cambios de UI funcional, esquema ni API (SQLite 4, JSON 3, bridge v1).
+
+La integración 1.3.0b1 admite app normal 1.1.1 y Beta 1.1.1b1/1.1.2b1. Instálala desde la URL normal en Marketplace/HACS seleccionando la prerelease, **reinicia Core** y verifica la entrada: el único dominio `custom_components/menu_compra` atiende a todas, no queda aislado por app. No cambies Core al canal beta. `main` y latest estable siguen app 1.1.1/integración 1.2.1; la futura promoción **app estable 1.1.2 / integración 1.3.0** requiere indicar ambas versiones explícitamente en [PUBLICAR.md](PUBLICAR.md), no está acreditada por esta guía.
+
+El canal Supervisor recomendado para probar la app es `https://github.com/JLInF97/menu-compra-ha#beta`, **solo en la tienda de aplicaciones**, no en Marketplace. Comprueba versión **1.1.2b1**, nombre/panel **Beta**, etapa **experimental** y slug `menu_compra`. Supervisor sigue la rama `beta`, que avanza por fast-forward; tags, releases y assets históricos no cambian. Una Beta 1.1.1b1 del mismo origen se actualiza sin desinstalar conservando datos/clave/entrada. La prerelease v1.3.0b1 incluye también instalador app 1.1.2b1, integración, fuentes y SHA256SUMS; el ZIP de app es alternativa local separada, no actualización de la normal.
+
+`#beta` conserva otra identidad Supervisor (**`04d23e60`**, frente a la normal **`1872afc9`**): `/data`, base, origen, clave y entrada propios. No reutilices claves/orígenes ni fuerces su entrada a apuntar a estable; no hay base compartida, sincronización, fusión ni rollback automático de datos. Una entrada nueva no hereda chats ni autorización. Antes de copiar datos, exporta ambos destinos y pausa Telegram de ambas entradas y las escrituras; una **COPIA JSON REEMPLAZA el destino, no fusiona**. Verifica una lectura con su `config_entry_id` antes de activar chats; nunca la misma entidad de bot y chats activos en ambas. [Guía beta actual](BETA.md) · [Paso desde Beta](INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Historia archivada](https://github.com/JLInF97/menu-compra-ha/blob/v1.2.1b1/BETA.md).
 
 En Home Assistant OS con Supervisor, **no tienes que escribir una URL ni copiar una clave** para conectar Menú y Compra. La app anuncia su identidad real y el componente personalizado crea o actualiza la entrada. Menú, compra y catálogo permanecen en una única base de datos de la app; la integración no crea otra copia.
 
-[Instalación y actualización](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md) · [Telegram y acciones](HA_TELEGRAM.md) · [Guía de uso](https://github.com/JLInF97/menu-compra-ha/blob/main/menu_compra/DOCS.md) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](LICENSE).
+[Instalación y actualización](INSTALACION.md) · [Telegram y acciones](HA_TELEGRAM.md) · [Guía de uso](https://github.com/JLInF97/menu-compra-ha/blob/main/menu_compra/DOCS.md) · [Releases](https://github.com/JLInF97/menu-compra-ha/releases) · [Licencia MIT](LICENSE).
 
 ## Instalación nueva
 
@@ -16,7 +22,7 @@ En Home Assistant OS con Supervisor, **no tienes que escribir una URL ni copiar 
 4. Ve a **Ajustes → Dispositivos y servicios**. Con una sola app descubierta, la entrada **Menú y Compra** se crea automáticamente sin campos de URL/contraseña. **Añadir integración → Menú y Compra** también consulta los descubrimientos. Con varias instalaciones debes elegir su identificador público: hay entradas separadas por origen y no se toma una al azar ni se sustituye el origen de otra entrada en silencio. Una entrada nueva no hereda chats ni permisos Telegram.
 5. Comprueba una lectura, como `menu_compra.get_shopping`, seleccionando el `config_entry_id` de Menú y Compra. Ver la entrada y consultar sus datos es una comprobación distinta de ver `announced` en la app.
 
-[Pasos completos, conexión GitHub y alternativa ZIP](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#instalación-nueva). Es un proyecto comunitario añadido por URL, no una afirmación de inclusión ni aprobación en el catálogo global.
+[Pasos completos, conexión GitHub y alternativa ZIP](INSTALACION.md#instalación-nueva). Es un proyecto comunitario añadido por URL, no una afirmación de inclusión ni aprobación en el catálogo global.
 
 Una app **nueva bajo Supervisor** activa la conexión y genera su clave persistente al iniciar; no necesitas verla. Ingress sigue funcionando si desactivas el bridge. No publiques el puerto 8099 ni actives red del anfitrión o permisos ampliados de API.
 
@@ -40,7 +46,7 @@ Exporta Beta si quieres guardar cambios y copia también la estable; pausa Teleg
 
 Comprueba primero Ingress, la entrada correcta y una lectura con su `config_entry_id`. Detén Beta, deshabilita su inicio automático y **solo su entrada** antes de reactivar Telegram estable. Nunca la misma entidad/chats activos en ambas: la deduplicación no evita dos escritores. No hace falta un Core beta ni volver al componente 1.2.0.
 
-[Actualización detallada](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#actualizar) · [Paso seguro desde Beta](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Adoptar una copia manual](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#adoptar-una-integración-copiada-manualmente).
+[Actualización detallada](INSTALACION.md#actualizar) · [Paso seguro desde Beta](INSTALACION.md#pasar-de-la-app-beta-a-estable) · [Adoptar una copia manual](INSTALACION.md#adoptar-una-integración-copiada-manualmente).
 
 ## Estados y diagnóstico
 
@@ -74,7 +80,7 @@ La app local y la app del repositorio son **instalaciones distintas**, con ident
 
 Para cambiar, conserva el origen y las copias, exporta/restaura JSON en el destino (reemplaza, no mezcla) y elige explícitamente qué instalación enlazar. Antes, guarda aparte la entidad y los IDs de chats (no son secretos) y vacía los campos de **Configurar → Telegram** para desactivar la escucha; evita escrituras concurrentes. El JSON no transfiere credenciales ni opciones Telegram. Comprueba menú, compra, catálogo, precios y la entrada de destino antes de volver a seleccionar entidad y chats. La comparación de identidad y la escritura no son atómicas; no confíes solo en botones antiguos para proteger una restauración.
 
-[Procedimiento completo de migración](https://github.com/JLInF97/menu-compra-ha/blob/main/INSTALACION.md#migrar-de-app-local-a-app-del-repositorio). No borres una entrada ni una automatización para forzar descubrimiento; resuelve primero el conflicto de identidad.
+[Procedimiento completo de migración](INSTALACION.md#migrar-de-app-local-a-app-del-repositorio). No borres una entrada ni una automatización para forzar descubrimiento; resuelve primero el conflicto de identidad.
 
 ## Arquitectura y configuración manual avanzada
 
@@ -94,4 +100,4 @@ El modo de desarrollo `MENU_COMPRA_DEV=1` elimina la restricción web de Ingress
 
 [PRUEBAS.md](https://github.com/JLInF97/menu-compra-ha/blob/main/PRUEBAS.md) describe el procedimiento reproducible; [VERIFICACION.md](https://github.com/JLInF97/menu-compra-ha/blob/main/VERIFICACION.md) recoge las evidencias y sus límites. La [CI de 1.1.0](https://github.com/JLInF97/menu-compra-ha/actions/runs/45472915668) es histórica: no se presenta como CI nueva de la integración 1.2.1 ni como certificación de despliegue real. Consulta la release y la CI del commit concreto; esta guía no certifica su publicación. Cada entrega debe aportar sus resultados propios; las entregas 1.0.0 permanecen inmutables.
 
-Las fixtures y helpers de esquemas no ejecutan un runtime real de Core/Supervisor. El enlace automático, conservación de entrada/opciones, conflictos entre apps y bot deben comprobarse en una instalación real; la confirmación histórica del usuario sobre 1.0.0 no valida esos cambios. Hardware aarch64 es una comprobación separada: Docker arm64 bajo QEMU no la sustituye.
+Las fixtures y helpers de esquemas no ejecutan un runtime real de Core/Supervisor/Telegram. El enlace automático, conservación de entrada/opciones, conflictos entre apps y bot deben comprobarse en una instalación real; la confirmación histórica del usuario sobre 1.0.0 no valida esos cambios. Hardware aarch64 es una comprobación separada: Docker arm64 bajo QEMU no la sustituye.

@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from tools.build_release import APP_VERSION
 
 HEADERS = {"X-Menu-Compra": "1"}
 
@@ -58,7 +59,7 @@ def test_empty_bootstrap_and_categories(client):
     assert data["supermarkets"] == [{"id": 1, "name": "Sin especificar", "is_system": True}]
     assert data["categories"][-1]["name"] == "Congelados"
     assert data["categories"][-1]["is_frozen"] is True
-    assert client.get("/api/health").json() == {"status": "ok", "version": "1.1.1"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": APP_VERSION}
     assert client.get("/api/shopping").json()["total_cents"] == 0
 
 

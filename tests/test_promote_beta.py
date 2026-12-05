@@ -176,7 +176,8 @@ def api():
 
 
 @pytest.fixture
-def repository(tmp_path, monkeypatch, api):
+def repository(tmp_path, monkeypatch, api, request):
+    app_mode = getattr(request, "param", False)
     root = tmp_path / "checkout"
     upstream = tmp_path / "upstream"
     upstream.mkdir()
@@ -197,13 +198,39 @@ def repository(tmp_path, monkeypatch, api):
     write("menu_compra/config.yaml", "version: 1.1.1\n")
     write("menu_compra/Dockerfile", "FROM fixture\n")
     write("repository.yaml", "name: fixture\n")
+    if app_mode:
+        write(p.APP_CONFIG, '''name: "Menú y Compra"
+version: "1.1.1"
+slug: "menu_compra"
+url: "https://github.com/JLInF97/menu-compra-ha"
+stage: stable
+panel_title: "Menú y Compra"
+arch:
+  - aarch64
+  - amd64
+ingress: true
+backup: cold
+# Kept byte-for-byte, including comments/options and all other metadata.
+options: {}
+''')
+        write("repository.yaml", f'name: "Menú y Compra"\nurl: "{p.REPO_URL}"\nmaintainer: "Fixture"\n')
+        write(p.APP_MAIN, 'VERSION = "1.1.1"\n\ndef health():\n    return {"version": VERSION}\n')
+        write(p.APP_INIT, '"""Menú y Compra, versión 1.1.1."""\n')
+        write(p.APP_INDEX, '<script src="static/app.js?v=1.1.1" defer></script>\n<span id="app-version">v1.1.1</span>\n')
+        write("menu_compra/app/db.py", "SCHEMA_VERSION = 4\n")
+        write("menu_compra/requirements.txt", "fastapi==0.135.0\n")
+        for name in p.APP_DOCS:
+            write(name, "# App 1.1.1\n\nHistorical instructions 1.1.1b1.\n")
+        write(p.APP_CHANGELOG, "# App history\n\n## 1.1.1\n\nHistorical instructions 1.1.1b1.\n")
     write("hacs.json", '{"zip_release": false}\n')
     write(".github/workflows/ci.yml", "name: fixture-ci\n")
     write(".github/workflows/hacs.yml", "name: fixture-hacs\n")
     write("PUBLICAR.md", "# Publicar fixture\n")
     write("tools/build_release.py", '''from pathlib import Path
+import ast
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION = "1.1.1"
+APP_VERSION = next((node.value.value for node in ast.parse((ROOT / "menu_compra/app/main.py").read_text()).body
+    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "VERSION"), None) if (ROOT / "menu_compra/app/main.py").exists() else "1.1.1"
 def collect_files(root=ROOT):
     return [p for p in root.rglob("*") if p.is_file() and not any(
         part in {".git", "build", "__pycache__"} for part in p.relative_to(root).parts)]
@@ -221,6 +248,19 @@ def integration_files(files, root=ROOT):
     write(p.MANIFEST, json.dumps(manifest, indent=2) + "\n")
     for name in p.DOCS:
         write(name, "# Fixture beta\n\nIntegración 1.3.0b1\n\n## Historia\n\nNo cambiar 1.2.1b1.\n")
+    if app_mode:
+        config = (upstream / p.APP_CONFIG).read_text(encoding="utf-8")
+        config = config.replace('"1.1.1"', '"1.1.2b1"').replace('"Menú y Compra"', '"Menú y Compra (beta)"')
+        config = config.replace('"' + p.REPO_URL + '"', '"' + p.REPO_URL + '#beta"').replace("stage: stable", "stage: experimental")
+        write(p.APP_CONFIG, config)
+        write("repository.yaml", f'name: "Menú y Compra (beta)"\nurl: "{p.REPO_URL}#beta"\nmaintainer: "Fixture"\n')
+        for name in (p.APP_MAIN, p.APP_INIT, p.APP_INDEX):
+            write(name, (upstream / name).read_text(encoding="utf-8").replace("1.1.1", "1.1.2b1"))
+        write("menu_compra/requirements.txt", "fastapi==0.162.5\nopentelemetry-api==1.45.2\n")
+        write("menu_compra/requirements.lock", "# New complete lock belongs to the tested beta; fixture bytes, NOT production hashes.\nfixture-lock\n")
+        write("menu_compra/Dockerfile", "FROM fixture\nCOPY requirements.lock .\nRUN fixture-locked-install\n")
+        for name in (*p.APP_DOCS, p.APP_CHANGELOG):
+            write(name, (upstream / name).read_text(encoding="utf-8") + "\n## Beta actual 1.1.2b1\n\nDependencies fixed; no schema/API/UI change.\n")
     p.git(upstream, "add", ".")
     p.git(upstream, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "beta fixture")
     beta_sha = p.git(upstream, "rev-parse", "HEAD")
@@ -244,7 +284,8 @@ def integration_files(files, root=ROOT):
                                     "name": tag, "body": "fixture", "draft": False, "prerelease": prerelease}
     provider.assets[1] = {"id": 1, "name": "historical.zip", "size": 13, "state": "uploaded",
                           "release": 1, "bytes": b"history-bytes"}
-    args = SimpleNamespace(beta_tag=BETA, stable_version=STABLE, no_push=True, timeout=0)
+    args = SimpleNamespace(beta_tag=BETA, stable_version=STABLE, no_push=True, timeout=0,
+                           app_stable_version="1.1.2" if app_mode else None)
     return root, client, provider, args
 
 
@@ -270,7 +311,7 @@ def install_ci(root, provider, state):
     xml = b'<testsuites><testsuite tests="1" failures="0" errors="0" skipped="0"><testcase name="fixture"/></testsuite></testsuites>'
     py = {"ci-dist/menu-compra-ha-1.3.0.zip": packed({"menu-compra-ha/" + k: v for k, v in files.items()}),
           "ci-dist/menu-compra-ha-1.3.0-integracion.zip": packed(integration),
-          "ci-dist/menu-compra-ha-1.1.1-instalar.zip": packed(app),
+          f"ci-dist/menu-compra-ha-{state['app_version']}-instalar.zip": packed(app),
           "test-evidence/pytest.xml": xml, "ci-release-evidence/pytest-extracted.xml": xml,
           "ci-release-evidence/pytest-integration-extracted.xml": xml}
     for directory in ("browser-evidence", "ci-release-evidence"):
@@ -382,6 +423,7 @@ def test_prepare_guards(repository, mutation, expected):
     assert not any(method != "GET" for method, *_ in provider.calls)
 
 
+@pytest.mark.parametrize("repository", [False, True], indirect=True)
 def test_full_publish_http_fixtures_order_and_readback(repository):
     root, client, provider, args, state = prepared(repository)
     install_ci(root, provider, state)
@@ -395,7 +437,20 @@ def test_full_publish_http_fixtures_order_and_readback(repository):
     stable = provider.releases[provider.latest]
     assert stable["prerelease"] is False and stable["draft"] is False and stable["make_latest"] == "true"
     assets = [a["name"] for a in provider.assets.values() if a["release"] == stable["id"]]
-    assert set(assets) == {"menu-compra-ha-1.3.0.zip", "menu-compra-ha-1.3.0-integracion.zip", "SHA256SUMS"}
+    expected = {"menu-compra-ha-1.3.0.zip", "menu-compra-ha-1.3.0-integracion.zip", "SHA256SUMS"}
+    if args.app_stable_version:
+        expected.add("menu-compra-ha-1.1.2-instalar.zip")
+        assert "requires_app_update: true" in stable["body"]
+        assert result["evidence"]["requires_app_update"] is True
+    else:
+        assert "requires_app_update: false" in stable["body"]
+    assert set(assets) == expected
+    sums = next(a["bytes"] for a in provider.assets.values() if a["release"] == stable["id"] and a["name"] == "SHA256SUMS")
+    hashes = dict(line.split("  ", 1)[::-1] for line in sums.decode().splitlines())
+    assert set(hashes) == expected - {"SHA256SUMS"}
+    for asset in provider.assets.values():
+        if asset["release"] == stable["id"] and asset["name"] != "SHA256SUMS":
+            assert hashes[asset["name"]] == p.digest(asset["bytes"])
     writes = [(method, path, body) for method, path, body in provider.calls if method != "GET"]
     publish_index = next(i for i, (_, path, body) in enumerate(writes) if path.endswith("/releases/3") and body.get("draft") is False)
     main_index = next(i for i, (_, path, _) in enumerate(writes) if path.endswith("/refs/heads/main"))
@@ -407,6 +462,7 @@ def test_full_publish_http_fixtures_order_and_readback(repository):
 
 
 @pytest.mark.parametrize("mutation", ["wrong-sha", "tag-ref", "failed-job", "missing-job", "skipped-step", "failed-run", "absent-run"])
+@pytest.mark.parametrize("repository", [False, True], indirect=True)
 def test_no_ci_bypass(repository, mutation):
     root, client, provider, args, state = prepared(repository)
     install_ci(root, provider, state)
@@ -439,6 +495,7 @@ def test_tag_run_does_not_shadow_candidate_run(repository):
 
 
 @pytest.mark.parametrize("mutation", ["source", "installer", "junit", "core-missing-scope", "core-missing-new", "container", "artifact-sha"])
+@pytest.mark.parametrize("repository", [False, True], indirect=True)
 def test_bad_evidence_never_creates_tag(repository, mutation):
     root, client, provider, args, state = prepared(repository)
     install_ci(root, provider, state)
@@ -447,7 +504,7 @@ def test_bad_evidence_never_creates_tag(repository, mutation):
             if mutation == "junit":
                 files["test-evidence/pytest.xml"] = b'<testsuite tests="1"><testcase><skipped/></testcase></testsuite>'
             else:
-                name = "ci-dist/menu-compra-ha-1.3.0.zip" if mutation == "source" else "ci-dist/menu-compra-ha-1.1.1-instalar.zip"
+                name = "ci-dist/menu-compra-ha-1.3.0.zip" if mutation == "source" else f"ci-dist/menu-compra-ha-{state['app_version']}-instalar.zip"
                 inner = p.unzip(files[name])
                 key = next(iter(inner))
                 inner[key] += b"bad-bytes"
@@ -473,6 +530,7 @@ def test_bad_evidence_never_creates_tag(repository, mutation):
 
 
 @pytest.mark.parametrize("mutation", ["main", "latest", "historical-bytes", "beta", "candidate"])
+@pytest.mark.parametrize("repository", [False, True], indirect=True)
 def test_races_block_before_write(repository, mutation):
     root, client, provider, args, state = prepared(repository)
     install_ci(root, provider, state)
@@ -491,6 +549,7 @@ def test_races_block_before_write(repository, mutation):
     assert not any(method != "GET" for method, *_ in provider.calls)
 
 
+@pytest.mark.parametrize("repository", [False, True], indirect=True)
 def test_public_core_then_resume_main_without_rewriting_release(repository):
     root, client, provider, args, state = prepared(repository)
     install_ci(root, provider, state)
@@ -522,6 +581,7 @@ def test_upload_corruption_leaves_own_draft_and_never_overwrites(repository):
     assert not any(method != "GET" for method, *_ in provider.calls)
 
 
+@pytest.mark.parametrize("repository", [False, True], indirect=True)
 def test_resume_own_draft_with_missing_assets(repository, monkeypatch):
     root, client, provider, args, state = prepared(repository)
     install_ci(root, provider, state)
@@ -640,3 +700,153 @@ def test_help_has_no_ci_bypass():
     result = subprocess.run([str(Path(__import__("sys").executable)), str(Path(p.__file__)), "publish", "--help"],
                             check=True, capture_output=True, text=True)
     assert "--timeout" in result.stdout and "--skip-ci" not in result.stdout and "--force" not in result.stdout
+
+
+@pytest.mark.parametrize("repository", [True], indirect=True)
+def test_app_prepare_preserves_beta_code_locks_history_and_identity(repository):
+    root, client, provider, args = repository
+    before = p.snapshot(client)
+    state = p.prepare(root, args, client)
+    assert state["scope"] == "app+integration"
+    assert state["app_version"] == "1.1.2" and state["app_beta_version"] == "1.1.2b1"
+    assert p.snapshot(client) == before
+    assert not any(method != "GET" for method, *_ in provider.calls)
+    changed = set(p.git(root, "diff", "--name-only", BETA, "HEAD").splitlines())
+    assert changed == p.ALLOWED | p.APP_ALLOWED
+    assert p.prepare(root, args, client)["candidate_sha"] == state["candidate_sha"]
+    for name in ("menu_compra/requirements.txt", "menu_compra/requirements.lock", "menu_compra/Dockerfile", "menu_compra/app/db.py"):
+        assert p.read_at(root, "HEAD", name) == p.read_at(root, BETA, name)
+    assert "menu_compra/requirements.lock" not in p.tree(root, state["main_old_sha"])
+    assert p.app_version(p.read_at(root, "HEAD", p.APP_MAIN)) == "1.1.2"
+    assert p.read_at(root, "HEAD", p.APP_MAIN).replace(b'"1.1.2"', b'"1.1.2b1"') == p.read_at(root, BETA, p.APP_MAIN)
+    assert p.read_at(root, "HEAD", p.APP_INIT).replace(b"1.1.2", b"1.1.2b1") == p.read_at(root, BETA, p.APP_INIT)
+    assert p.read_at(root, "HEAD", p.APP_INDEX).replace(b"1.1.2", b"1.1.2b1") == p.read_at(root, BETA, p.APP_INDEX)
+    config = p.read_at(root, "HEAD", p.APP_CONFIG).decode()
+    for key, value in (("version", "1.1.2"), ("slug", "menu_compra"), ("name", "Menú y Compra"),
+                       ("panel_title", "Menú y Compra"), ("stage", "stable"), ("url", p.REPO_URL)):
+        assert p.scalar(config, key)[0] == value
+    assert p.read_at(root, "HEAD", "repository.yaml") == p.read_at(root, state["main_old_sha"], "repository.yaml")
+    for name in (*p.DOCS, *p.APP_DOCS):
+        text = p.read_at(root, "HEAD", name).decode()
+        assert p.read_at(root, BETA, name).decode() in text
+        live, _, _ = text.partition("<details>")
+        assert "App estable 1.1.2" in live and "integración estable 1.3.0" in live
+        assert "reinicia Core" in live and "REEMPLAZA todo el destino, no mezcla" in live
+        assert "app normal" in live and "sin `#beta`" in live
+        assert "app normal estable sin cambios" not in live
+    for name in (p.CHANGELOG, p.APP_CHANGELOG):
+        original = p.read_at(root, BETA, name).decode().partition("\n")[2]
+        assert p.read_at(root, "HEAD", name).decode().endswith(original)
+
+
+@pytest.mark.parametrize("repository", [True], indirect=True)
+@pytest.mark.parametrize("version", [None, "v1.1.2", "1.1.2b1", "01.1.2", "1.1.3", "1.1.1"])
+def test_app_prepare_requires_explicit_matching_version_without_writes(repository, version):
+    root, client, provider, args = repository
+    args.app_stable_version = version
+    before = p.git(root, "rev-parse", "HEAD")
+    with pytest.raises(p.Stop):
+        p.prepare(root, args, client)
+    assert p.git(root, "rev-parse", "HEAD") == before
+    assert p.git(root, "status", "--porcelain") == ""
+    assert not p.state_path(root, STABLE).exists()
+    assert not any(method != "GET" for method, *_ in provider.calls)
+
+
+def test_integration_only_rejects_app_flag(repository):
+    root, client, _, args = repository
+    args.app_stable_version = "1.1.2"
+    with pytest.raises(p.Stop, match="sólo se admite"):
+        p.prepare(root, args, client)
+
+
+@pytest.mark.parametrize("repository", [True], indirect=True)
+def test_app_target_must_be_higher_than_main(repository):
+    root, _, _, _ = repository
+    beta = p.git(root, "rev-parse", BETA)
+    # Even matching beta/base versions cannot republish the app version of main.
+    (root / p.APP_MAIN).write_text('VERSION = "1.1.1b1"\n', encoding="utf-8")
+    p.git(root, "add", p.APP_MAIN)
+    p.git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "--amend", "--no-edit")
+    with pytest.raises(p.Stop, match="superar la app"):
+        p.app_scope(root, "HEAD", p.git(root, "merge-base", beta, "origin/main"), "1.1.1")
+
+
+@pytest.mark.parametrize("repository", [True], indirect=True)
+@pytest.mark.parametrize("command", ["prepare", "publish", "verify"])
+def test_app_argument_must_be_repeated_for_resume_and_verify(repository, command):
+    root, client, provider, args, _ = prepared(repository)
+    provider.calls.clear()
+    args.app_stable_version = None
+    with pytest.raises(p.Stop, match="mismo --app-stable-version"):
+        getattr(p, command)(root, args, client)
+    assert not any(method != "GET" for method, *_ in provider.calls)
+
+
+@pytest.mark.parametrize("repository", [True], indirect=True)
+@pytest.mark.parametrize("target", ["menu_compra/requirements.lock", "menu_compra/requirements.txt", "menu_compra/Dockerfile",
+                                     "menu_compra/app/db.py", p.APP_MAIN, p.APP_CONFIG, p.APP_INDEX, "repository.yaml"])
+def test_app_candidate_cannot_change_tested_beta_beyond_exact_edits(repository, target):
+    root, client, provider, args, state = prepared(repository)
+    with (root / target).open("ab") as stream:
+        stream.write(b"\n# unauthorized candidate edit\n")
+    p.git(root, "add", target)
+    p.git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "--amend", "--no-edit")
+    state["candidate_sha"] = p.git(root, "rev-parse", "HEAD")
+    p.save(root, state)
+    with pytest.raises(p.Stop, match="no autorizado"):
+        p.publish(root, args, client)
+    assert not any(method != "GET" for method, *_ in provider.calls)
+
+
+@pytest.mark.parametrize("repository", [True], indirect=True)
+@pytest.mark.parametrize("mutation", ["missing-lock", "main-installer", "historical-name"])
+def test_app_installer_must_be_new_complete_exact_candidate(repository, mutation):
+    root, client, provider, args = repository
+    if mutation == "historical-name":
+        provider.assets[1]["name"] = "menu-compra-ha-1.1.2-instalar.zip"
+    root, client, provider, args, state = prepared(repository)
+    install_ci(root, provider, state)
+    if mutation != "historical-name":
+        def alter(files):
+            name = "ci-dist/menu-compra-ha-1.1.2-instalar.zip"
+            if mutation == "main-installer":
+                main = p.tree(root, state["main_old_sha"], "menu_compra")
+                files[name] = packed({path: p.read_at(root, state["main_old_sha"], path) for path in main})
+            else:
+                inner = p.unzip(files[name])
+                del inner["menu_compra/requirements.lock"]
+                files[name] = packed(inner)
+        rewrite_artifact(provider, "pruebas-python-3.14", alter)
+    with pytest.raises(p.Stop):
+        p.publish(root, args, client)
+    assert not any(method != "GET" for method, *_ in provider.calls)
+
+
+@pytest.mark.parametrize("text", ["version: a\nversion: b\n", "version: &alias 1.1.2\n", "version: *alias\n",
+                                  "version: !!str 1.1.2\n", "version: |\n  text\n", "other: value\n"])
+def test_scalar_fails_closed_for_unsupported_or_duplicate_yaml(text):
+    with pytest.raises(p.Stop):
+        p.scalar(text, "version")
+
+
+@pytest.mark.parametrize("value", ['"https://example.test/repo#beta"', "'https://example.test/repo#beta'"])
+def test_scalar_preserves_hash_inside_quotes_and_trailing_comment(value):
+    text = "url: " + value + "  # keep comment\nmaintainer: untouched\n"
+    changed = p.replace_scalar(text, "url", "https://example.test/repo#beta", "https://example.test/repo")
+    assert changed == 'url: "https://example.test/repo"  # keep comment\nmaintainer: untouched\n'
+
+
+@pytest.mark.parametrize("source", [b'VERSION = read_version()\n', b'VERSION = "1.1.2b1"\nVERSION = "other"\n',
+                                    b'VERSION: str = "1.1.2b1"\n', b'VERSION = OTHER = "1.1.2b1"\n'])
+def test_app_version_is_literal_without_execution(source):
+    with pytest.raises(p.Stop):
+        p.app_version(source)
+
+
+@pytest.mark.parametrize("command", ["prepare", "publish", "verify"])
+def test_public_cli_help_runs_with_no_site_packages(command):
+    result = subprocess.run([__import__("sys").executable, "-S", str(Path(p.__file__)), command, "--help"],
+                            capture_output=True, text=True, check=True)
+    assert "--app-stable-version" in result.stdout
+    assert "--skip-ci" not in result.stdout and "--force" not in result.stdout

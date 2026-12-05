@@ -11,6 +11,7 @@ import sqlite3
 from threading import Barrier
 
 import pytest
+from tools.build_release import APP_VERSION
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -249,9 +250,9 @@ def expected_upgrade(old_tables, system_ids=None):
 
 def test_bootstrap_reports_v4_and_preserves_existing_fields(client):
     data = ok(client.get("/api/bootstrap"))
-    assert data.get("version") == "1.1.1", data
+    assert data.get("version") == APP_VERSION, data
     assert {"categories", "supermarkets", "products", "dishes"} <= data.keys()
-    assert ok(client.get("/api/health")) == {"status": "ok", "version": "1.1.1"}
+    assert ok(client.get("/api/health")) == {"status": "ok", "version": APP_VERSION}
     assert backup(client)["version"] == 3
     assert_integrity(client)
 

@@ -16,6 +16,7 @@ import yaml
 from app.db import Database
 from app.main import create_app
 from tools import check_container as checker
+from tools.build_release import read_app_version as read_builder_version
 
 
 def run_probe(source, *args):
@@ -48,10 +49,10 @@ def production_server(tmp_path, request):
 
 
 def test_http_probe_against_real_production_http(production_server):
-    result = run_probe(checker.HTTP_PROBE, production_server)
+    result = run_probe(checker.HTTP_PROBE, checker.APP_VERSION, production_server)
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
-    assert report["health"] == {"status": "ok", "version": "1.1.1"}
+    assert report["health"] == {"status": "ok", "version": checker.APP_VERSION}
     assert len(report["denied"]) == 20
     assert all(check["status"] == 403 for check in report["denied"])
     assert report["bridge_disabled"] is True
@@ -60,7 +61,7 @@ def test_http_probe_against_real_production_http(production_server):
 @pytest.mark.parametrize("production_server", [True], indirect=True)
 def test_http_probe_detects_trusting_forwarded_headers(production_server):
     # Fixture deliberadamente insegura: el smoke debe detectar la regresión.
-    result = run_probe(checker.HTTP_PROBE, production_server)
+    result = run_probe(checker.HTTP_PROBE, checker.APP_VERSION, production_server)
     assert result.returncode != 0
     assert "X-Forwarded-For" in result.stderr and "AssertionError" in result.stderr
 
@@ -72,6 +73,29 @@ def test_http_probe_rejects_development_environment():
                             capture_output=True, text=True, timeout=10)
     assert result.returncode != 0
     assert "Producción desactivada" in result.stderr
+
+
+def test_http_probe_rejects_unexpected_app_version(production_server):
+    result = run_probe(checker.HTTP_PROBE, "fixture-wrong-version", production_server)
+    assert result.returncode != 0 and "AssertionError" in result.stderr
+
+
+def test_wait_ready_passes_source_version_to_probe(monkeypatch):
+    calls = []
+    monkeypatch.setattr(checker, "exec_probe", lambda *args: calls.append(args) or {"health": "fixture"})
+    checker.wait_ready("fixture-container", 1)
+    assert calls == [("fixture-container", checker.HTTP_PROBE, checker.APP_VERSION)]
+
+
+@pytest.mark.parametrize("reader", [checker.read_app_version, read_builder_version])
+def test_version_readers_use_literal_ast_without_executing_app(tmp_path, reader):
+    source = tmp_path / "main.py"
+    source.write_text('raise RuntimeError("never import this app")\nVERSION = "1.1.2"\n', encoding="utf-8")
+    assert reader(source) == "1.1.2"
+    for text in ('VERSION = str("1.1.2")', 'VERSION = 123', 'VERSION = "a"\nVERSION = "b"', 'OTHER = "1.1.2"'):
+        source.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError, match="VERSION literal"):
+            reader(source)
 
 
 def test_data_probe_is_read_only_for_the_application(tmp_path):

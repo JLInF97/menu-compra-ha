@@ -12,7 +12,8 @@ LABEL org.opencontainers.image.licenses="MIT" \
 WORKDIR /opt/menu_compra
 
 COPY requirements.txt ./requirements.txt
-RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY requirements.lock ./requirements.lock
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY app ./app
 COPY LICENSE ./LICENSE
