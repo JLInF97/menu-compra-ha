@@ -996,7 +996,7 @@ def main(argv=None):
             command.add_argument("--timeout", type=int, default=5400, help="Segundos máximos esperando CI (por defecto 5400); jamás la omite.")
     args = parser.parse_args(argv)
     try:
-        require(sys.version_info >= (3, 14), "Usa Python 3.14 o uv run --python 3.14 python.")
+        require(sys.version_info >= (3, 14), "Usa Python 3.14 o uv run --no-project --python 3.14 python.")
         if args.command == "publish":
             require(args.timeout >= 0, "--timeout no puede ser negativo.")
         result = {"prepare": prepare, "publish": publish, "verify": verify}[args.command](ROOT, args)

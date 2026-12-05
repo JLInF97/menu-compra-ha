@@ -66,15 +66,15 @@ py -3.14 tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0
 
 `publish` espera por defecto hasta **5400 segundos**. Si hace falta más tiempo, repítelo o usa `--timeout 7200`; es un límite de espera, no un permiso para omitir CI.
 
-**Con uv en PowerShell**, sustituye cada `py -3.14` anterior por `uv run --python 3.14 python`, por ejemplo:
+**Con uv en PowerShell**, sustituye cada `py -3.14` anterior por `uv run --no-project --python 3.14 python`, por ejemplo:
 
 ```powershell
-uv run --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+uv run --no-project --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'prepare falló; no ejecutar publish' }
 # Revisar el commit y diff antes de publicar.
-uv run --python 3.14 python tools/promote_beta.py publish --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+uv run --no-project --python 3.14 python tools/promote_beta.py publish --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'Promoción incompleta: conservar el estado' }
-uv run --python 3.14 python tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+uv run --no-project --python 3.14 python tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
 ## 3. Bash (Linux, macOS o Git Bash)
@@ -97,7 +97,7 @@ python3.14 tools/promote_beta.py publish --beta-tag v1.3.0b2 --stable-version 1.
 python3.14 tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
-Con uv usa `uv run --python 3.14 python` en lugar de `python3.14`. En Git Bash también puedes usar `py -3.14` si tienes el lanzador Windows. No uses `pip` sin asociarlo al intérprete correcto.
+Con uv usa `uv run --no-project --python 3.14 python` en lugar de `python3.14`. En Git Bash también puedes usar `py -3.14` si tienes el lanzador Windows. No uses `pip` sin asociarlo al intérprete correcto.
 
 ## 4. Ensayar sin publicar ni subir una rama
 
@@ -106,7 +106,7 @@ Usa **otro clon limpio** y otra rama candidata. Se consulta la beta ya publicada
 ```bash
 git fetch origin --tags
 git switch -c ensayo/telegram-compra-1.3.0 v1.3.0b2
-uv run --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2 --no-push
+uv run --no-project --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2 --no-push
 git show --stat --oneline HEAD
 git diff v1.3.0b2 HEAD -- menu_compra repository.yaml
 ```
