@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 1.1.2b2 · BETA opt-in
+
+- Revisión de metadatos y guías para promover a 1.1.2 con la CLI pública y CI completa.
+- Mismo código funcional, Dockerfile y lock con hashes de 1.1.2b1; no cambia esquema, API ni datos.
+
 ## 1.1.2b1 · BETA opt-in
 
 - Reparación de producción: FastAPI 0.162.5 utiliza argumentos posicionales para el logger; OpenTelemetry API 1.46.0 los hace keyword-only y causa HTTP 500. Se fija OpenTelemetry API 1.45.2 y se añade `requirements.lock` transitivo completo con hashes, instalado por Docker con `--require-hashes`.

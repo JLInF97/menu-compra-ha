@@ -1,5 +1,10 @@
 # Cambios de la integración Menú y Compra
 
+## 1.3.0b2 · BETA opt-in
+
+- Corrige el ensayo de promoción: pruebas de metadatos verifican tanto el canal beta como el estable, sin omitir seguridad ni CI.
+- Misma funcionalidad Telegram; compatible con apps 1.1.2b1, 1.1.2b2 y 1.1.2. La CLI conserva todas las guías como historia y mantiene límites/seguridad en las instrucciones actuales.
+
 ## 1.3.0b1 · BETA Telegram y app Beta 1.1.2b1
 
 - Compra Telegram compacta: 1ud → nombre sin prefijo, 2ud → `2x nombre`, 1.4kg → `1,4kg x nombre`; conserva marcar/desmarcar y quitar con confirmación, sin IDs públicos, contadores ni botones ±1. Sin paginación manual: división automática por texto (máximo Telegram 4096 caracteres, con margen UTF-16) y presupuesto conservador de implementación de 100 botones por mensaje. Si se agota el presupuesto global de tickets, se envía la lista completa en modo solo lectura, sin botones muertos ni filas omitidas.

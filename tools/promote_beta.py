@@ -34,7 +34,7 @@ API_ROOT = "https://api.github.com"
 PREFIX = "/repos/" + REPO
 MANIFEST = "custom_components/menu_compra/manifest.json"
 CHANGELOG = "custom_components/menu_compra/CHANGELOG.md"
-DOCS = ("README.md", "BETA.md", "HA_TELEGRAM.md")
+DOCS = ("README.md", "BETA.md", "HA_TELEGRAM.md", "INSTALACION.md", "ENLACE_AUTOMATICO.md")
 ALLOWED = {MANIFEST, CHANGELOG, *DOCS}
 APP_CONFIG = "menu_compra/config.yaml"
 APP_MAIN = "menu_compra/app/main.py"
@@ -383,7 +383,16 @@ def stable_guide(app, integration, beta, previous):
             "Sin cambios de BD, API ni UI funcional durante la promoción; se conservan SQLite 4, JSON 3 y bridge v1. "
             "Las dependencias, Dockerfile y el lock son exactamente los probados en la beta; exige CI nueva completa, "
             "incluidos contenedores amd64/arm64. No certifica una instalación física ni Telegram real. "
-            f"[Procedimiento público]({REPO_URL}/blob/main/PUBLICAR.md).\n")
+            f"[Procedimiento público]({REPO_URL}/blob/main/PUBLICAR.md).\n\n"
+            "## Compra Telegram y reparación de producción\n\n"
+            "Sin ordinales visibles, IDs públicos, contadores, botones ±1 ni paginación manual. "
+            "El tercer Marcar corresponde al tercer producto del snapshot, ligado a su identidad original. "
+            "`/comprar` admite 20 productos separados por comas: validar todo antes de escribir; "
+            "errores parciales, no atómico, sin reintentos automáticos. Botones de 10 minutos, un solo uso, "
+            "actor/chat/bot/tema, deduplicación y confirmación de Quitar conservados.\n\n"
+            "FastAPI 0.162.5 y OpenTelemetry API 1.45.2: pin que evita el fallo con 1.46.0; "
+            "lock completo de producción con hashes y SHA256SUMS para los paquetes. "
+            "Sin cambios de esquema ni API. Las fixtures no certifican Core/Supervisor/Telegram reales.\n")
 
 
 def archive_guide(original, heading, guide):

@@ -203,12 +203,11 @@ async def canonical_health_checks(instances):
 
 def test_beta_metadata_keeps_install_contract_without_extra_privileges():
     config = yaml.safe_load((ROOT / "menu_compra/config.yaml").read_text(encoding="utf-8"))
-    assert config["name"] == "Menú y Compra (beta)"
-    assert config["panel_title"] == "Menú y Compra (beta)"
+    beta = Version(APP_VERSION).is_prerelease
+    assert config["name"] == config["panel_title"] == ("Menú y Compra (beta)" if beta else "Menú y Compra")
     assert config["version"] == APP_VERSION
-    assert config["stage"] == "experimental"
-    assert config["url"] == BETA_REPOSITORY
-    assert config["url"].endswith("#beta")
+    assert config["stage"] == ("experimental" if beta else "stable")
+    assert config["url"] == (BETA_REPOSITORY if beta else STABLE_REPOSITORY)
     assert config["slug"] == "menu_compra"
     assert config["options"] == config["schema"] == {}
     assert config["environment"] == {"MENU_COMPRA_DATA_DIR": "/data"}
@@ -226,9 +225,8 @@ def test_beta_metadata_keeps_install_contract_without_extra_privileges():
     for key in ("ports", "host_network", "homeassistant_api", "hassio_api", "hassio_role", "privileged", "full_access", "map"):
         assert key not in config
     repository = yaml.safe_load((ROOT / "repository.yaml").read_text(encoding="utf-8"))
-    assert repository["name"] == "Menú y Compra (beta)"
-    assert repository["url"] == BETA_REPOSITORY
-    assert repository["url"].endswith("#beta")
+    assert repository["name"] == config["name"]
+    assert repository["url"] == config["url"]
 
 
 def test_single_hacs_component_current_manifest_and_real_local_validator():
@@ -237,11 +235,11 @@ def test_single_hacs_component_current_manifest_and_real_local_validator():
     assert manifest["version"] == INTEGRATION_VERSION
     version = Version(manifest["version"])
     assert str(version) == INTEGRATION_VERSION
-    assert version.release == (1, 3, 0) and version.pre in (("b", 1), None)
+    assert version.release == (1, 3, 0) and version.pre in (("b", 2), None)
     assert not version.local and not version.is_devrelease and not version.is_postrelease
     assert version > Version("1.2.1") > Version("1.2.1b1") > Version("1.2.0")
     app_version = Version(yaml.safe_load((ROOT / "menu_compra/config.yaml").read_text(encoding="utf-8"))["version"])
-    assert app_version.is_prerelease is True
+    assert app_version.is_prerelease == Version(INTEGRATION_VERSION).is_prerelease
     assert app_version > Version("1.1.1") > Version("1.1.1b1") > Version("1.1.0")
     hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
     assert hacs["content_in_root"] is False and hacs["zip_release"] is False
@@ -378,8 +376,8 @@ def test_both_origins_preserve_production_ingress_bridge_auth_and_csrf(tmp_path,
     ("1.1.0", True),  # Previous stable health fixture, not old source.
     ("1.1.1b1", True),  # Keep beta health compatibility after promotion.
     ("1.1.1", True),  # Promoted stable health fixture.
-    ("1.1.2b1", True), ("1.1.2", True),
-    ("9.0.0", False), ("1.1.2b2", False), ("v1.1.2b1", False), ("1.1.2b1+local", False), ("1.1.1b2", False),
+    ("1.1.2b1", True), ("1.1.2b2", True), ("1.1.2", True),
+    ("9.0.0", False), ("1.1.2b3", False), ("v1.1.2b1", False), ("1.1.2b1+local", False), ("1.1.1b2", False),
     ("1.1.1b", False), ("v1.1.1b1", False), ("1.1.1b1\n", False),
     ("1.1.1b1+attacker", False), ("1.1.1-unknown", False),
     (None, False), (True, False), ([], False), ({}, False),

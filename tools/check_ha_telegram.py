@@ -59,7 +59,7 @@ async def run(component_dir: Path) -> dict:
         return 'stable' if is_stable else 'beta'
 
     async def health(request):
-        return web.json_response({'status': 'ok', 'version': '1.1.1' if origin(request) == 'stable' else '1.1.2b1'})
+        return web.json_response({'status': 'ok', 'version': '1.1.1' if origin(request) == 'stable' else '1.1.2b2'})
 
     async def shopping(request):
         # Frontera HTTP explícita, no se presenta como backend/SQLite real.

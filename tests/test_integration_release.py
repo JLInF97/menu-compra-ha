@@ -16,11 +16,13 @@ from tools.build_release import (APP_VERSION, INTEGRATION_VERSION, VERSION, ROOT
 def test_versions_are_independent_and_manifest_is_authoritative():
     manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
     app = yaml.safe_load((ROOT / 'menu_compra/config.yaml').read_text(encoding='utf-8'))
-    assert APP_VERSION == app['version'] == '1.1.2b1'
+    assert APP_VERSION == app['version']
+    assert Version(APP_VERSION).release == (1, 1, 2)
+    assert Version(APP_VERSION).pre in (('b', 2), None)
     assert VERSION == INTEGRATION_VERSION == manifest['version']
     version = Version(INTEGRATION_VERSION)
     assert str(version) == INTEGRATION_VERSION and version.release == (1, 3, 0)
-    assert version.pre in (('b', 1), None)
+    assert version.pre in (('b', 2), None)
     assert not version.local and not version.is_devrelease and not version.is_postrelease
     assert APP_VERSION != INTEGRATION_VERSION
 

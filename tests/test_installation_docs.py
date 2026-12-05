@@ -5,7 +5,8 @@ import re
 from urllib.parse import unquote, urlsplit
 
 import pytest
-from tools.build_release import INTEGRATION_VERSION
+from tools.build_release import INTEGRATION_VERSION, APP_VERSION
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = [
@@ -114,7 +115,15 @@ def test_telegram_docs_keep_snapshot_callbacks_and_existing_guards():
 @pytest.mark.parametrize('relative', CURRENT_BETA_GUIDES)
 def test_current_beta_docs_distinguish_optional_app_channel_and_future_stable(relative):
     text = current_text(relative)
-    assert all(version in text for version in ('1.1.1', '1.2.1', '1.1.2b1', '1.3.0b1'))
+    assert APP_VERSION in text and INTEGRATION_VERSION in text
+    if not Version(INTEGRATION_VERSION).is_prerelease:
+        assert f'App estable {APP_VERSION}' in text and f'integración estable {INTEGRATION_VERSION}' in text
+        assert 'sin `#beta`' in text and 'misma app normal' in text
+        assert all(field in text for field in ('Supervisor', 'Marketplace', '/data', 'clave', 'entrada', 'REEMPLAZA', 'no mezcla', 'Telegram', 'reinicia Core'))
+        assert 'Nunca la misma entidad/chats activos en dos entradas' in text
+        assert 'no hereda' in text or 'entrada propios' in text
+        return
+    assert all(version in text for version in ('1.1.1', '1.2.1'))
     assert re.search(r'app estable\s+1\.1\.2\b', text)
     assert re.search(r'integración\s+1\.3\.0\b(?!b)', text)
     assert 'futura promoción' in text.casefold()
@@ -141,7 +150,7 @@ def test_beta_docs_explain_production_fix_without_claiming_runtime_verification(
     assert all(dependency in text for dependency in ('OpenTelemetry API', '1.45.2', '1.46.0', '0.162.5'))
     assert 'lock completo de producción con hashes' in text
     assert 'esquema' in text and 'API' in text
-    assert 'menu-compra-ha-1.1.2b1-instalar.zip' in text or 'instalador app 1.1.2b1' in text
+    assert f'menu-compra-ha-{APP_VERSION}-instalar.zip' in text or f'instalador app {APP_VERSION}' in text
     assert 'SHA256SUMS' in text
     assert 'fixture' in text.casefold() and 'no certifica' in text.casefold()
     assert 'Core/Supervisor/Telegram' in text

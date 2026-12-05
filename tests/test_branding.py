@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+from packaging.version import Version
 import yaml
 
 from app.main import create_app
@@ -69,9 +70,10 @@ def test_brand_and_favicon_load_through_relative_urls(tmp_path):
 
 def test_beta_metadata_preserves_access_slug_and_storage():
     config = yaml.safe_load((ROOT/'menu_compra/config.yaml').read_text(encoding='utf-8'))
-    assert config['stage'] == 'experimental' and config['version'] == APP_VERSION
+    beta = Version(APP_VERSION).is_prerelease
+    assert config['stage'] == ('experimental' if beta else 'stable') and config['version'] == APP_VERSION
     assert config['slug'] == 'menu_compra' and config['ingress_port'] == 8099 and config['ingress'] is True
-    assert config['name'] == config['panel_title'] == 'Menú y Compra (beta)'
+    assert config['name'] == config['panel_title'] == ('Menú y Compra (beta)' if beta else 'Menú y Compra')
     assert config['panel_admin'] is False
     assert config['discovery'] == ['menu_compra']
     assert config['backup'] == 'cold' and config['environment']['MENU_COMPRA_DATA_DIR'] == '/data'

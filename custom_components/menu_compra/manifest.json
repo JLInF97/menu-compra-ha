@@ -1,7 +1,7 @@
 {
   "domain": "menu_compra",
   "name": "Menú y Compra",
-  "version": "1.3.0b1",
+  "version": "1.3.0b2",
   "config_flow": true,
   "single_config_entry": false,
   "integration_type": "service",

@@ -1,11 +1,11 @@
-# Menú y Compra · 1.1.2b1 BETA opt-in
+# Menú y Compra · 1.1.2b2 BETA opt-in
 
-Menú semanal, compra compartida y precios por marca, en castellano. Acceso por **Ingress**, sin publicar puertos ni crear otra cuenta. **App 1.1.2b1 · integración 1.3.0b1**, con versiones independientes.
+Menú semanal, compra compartida y precios por marca, en castellano. Acceso por **Ingress**, sin publicar puertos ni crear otra cuenta. **App 1.1.2b2 · integración 1.3.0b2**, con versiones independientes.
 
 ## Instalar
 
-1. Añade `https://github.com/JLInF97/menu-compra-ha#beta` en **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Repositorios**. Instala e inicia **Menú y Compra (beta) 1.1.2b1**, revisa Registro, activa Mostrar en la barra lateral y abre Interfaz web.
-2. Si quieres enlazar con HA, añade `https://github.com/JLInF97/menu-compra-ha` **sin `#beta`** en **Ajustes → Marketplace → Añadir desde enlace**, tipo **Integración**, activa **Pre-release** y selecciona expresamente **1.3.0b1**. El interruptor no instala una versión por sí solo. **Reinicia Home Assistant Core**. Requiere **Core 2026.11.1 o posterior**; Marketplace es el sucesor integrado de HACS: no instales el HACS antiguo.
+1. Añade `https://github.com/JLInF97/menu-compra-ha#beta` en **Ajustes → Aplicaciones → Instalar aplicación → ⋮ → Repositorios**. Instala e inicia **Menú y Compra (beta) 1.1.2b2**, revisa Registro, activa Mostrar en la barra lateral y abre Interfaz web.
+2. Si quieres enlazar con HA, añade `https://github.com/JLInF97/menu-compra-ha` **sin `#beta`** en **Ajustes → Marketplace → Añadir desde enlace**, tipo **Integración**, activa **Pre-release** y selecciona expresamente **1.3.0b2**. El interruptor no instala una versión por sí solo. **Reinicia Home Assistant Core**. Requiere **Core 2026.11.1 o posterior**; Marketplace es el sucesor integrado de HACS: no instales el HACS antiguo.
 3. Comprueba la entrada Menú y Compra y una lectura HA: conexión automática bajo Supervisor **sin URL ni clave que rellenar**. Con varias apps elige la instalación correcta; cada origen tiene su entrada y una nueva no hereda chats.
 4. **Telegram opcional:** Configurar → Telegram en la entrada correcta; entidad de eventos de tu bot existente y chats permitidos. Al guardar se activa la escucha nativa; campos vacíos la desactivan. Telegram Bot también debe permitir el chat; un grupo autoriza a todos sus miembros. No necesita ZIP, blueprint, automatización ni otro receptor.
 
@@ -15,13 +15,13 @@ Marketplace instala solo `custom_components/menu_compra`, no la app. Se distribu
 
 Esta beta incluye una reparación de producción: **FastAPI 0.162.5 + OpenTelemetry API 1.46.0 causan HTTP 500**. Se fija **OpenTelemetry API 1.45.2** y Docker instala el cierre transitivo completo `requirements.lock` con `--require-hashes`. UI gráfica, marca aprobada, datos, API y esquemas permanecen intactos salvo versión/pie/caché. La estable **app 1.1.1/integración 1.2.1 no se modifica ni publica**.
 
-Para actualizar la misma Beta: **copia Supervisor + exportación JSON → integración beta 1.3.0b1 → reinicio de Core → MISMA app Beta 1.1.2b1**. Desde la app estable del repositorio, añadir `#beta` crea otra instalación, no la actualiza. La integración beta sustituye el único dominio Core también para entradas estables; no es una copia aislada.
+Para actualizar la misma Beta: **copia Supervisor + exportación JSON → integración beta 1.3.0b2 → reinicio de Core → MISMA app Beta 1.1.2b2**. Desde la app estable del repositorio, añadir `#beta` crea otra instalación, no la actualiza. La integración beta sustituye el único dominio Core también para entradas estables; no es una copia aislada.
 
 No desinstales ni cambies el slug `menu_compra`, `/data`, claves o ID de entrada. Se conservan las opciones Telegram y el estado del bridge, incluido `enabled: false`; pulsa Activar solo si quieres enlazar. Puedes adoptar un componente manual con Marketplace en el mismo dominio, sin borrar carpeta, entrada, `.storage` ni datos. Desactiva solo la antigua automatización Telegram de Menú y Compra si existía, nunca las de otros usos. No se prometen reajustes automáticos de datos.
 
 ### Probar datos estables y volver desde Beta
 
-La integración **1.3.0b1 admite apps 1.1.0, 1.1.1b1 y 1.1.1**, además de **1.1.2b1** y su futura promoción **1.1.2**. La app del canal `#beta` se actualiza a **1.1.2b1**, conservando slug. La app `#beta` **no cambia de identidad a estable**: base, `/data`, origen, clave y entrada son propios, sin sincronización, fusión ni rollback automático de datos.
+La integración **1.3.0b2 admite apps 1.1.0, 1.1.1b1 y 1.1.1**, además de **1.1.2b2** y su futura promoción **1.1.2**. La app del canal `#beta` se actualiza a **1.1.2b2**, conservando slug. La app `#beta` **no cambia de identidad a estable**: base, `/data`, origen, clave y entrada son propios, sin sincronización, fusión ni rollback automático de datos.
 
 Exporta Beta si quieres guardar cambios; copia también la estable, pausa Telegram de ambas entradas y espera las acciones en curso. Primero integración estable 1.2.1 y reinicio; después actualiza/instala app normal 1.1.1. Si trasladas datos, restaura en estable una **COPIA del JSON del origen elegido: REEMPLAZA todo el destino, no mezcla**, sobrescribiendo sus datos actuales. Si ambas bases cambiaron hay que decidir qué datos conservar. **Verifica primero** los datos y la entrada estable; detén Beta, deshabilita su autoarranque y **solo su entrada** antes de reactivar Telegram. Nunca dejes la misma entidad/chats activos en ambas: no confíes en la deduplicación entre entradas.
 
@@ -51,7 +51,7 @@ Los datos se guardan en SQLite en `/data/menu_compra.sqlite3`. No hay productos 
 
 Para regenerar el lock desde la raíz: `uv pip compile menu_compra/requirements.txt --generate-hashes --python-version 3.12 --universal --output-file menu_compra/requirements.lock`. Comprueba ruedas binarias Linux amd64/aarch64 y el smoke Docker antes de publicar; resolver dependencias no demuestra instalación Supervisor.
 
-Consulta disponibilidad en [Releases](https://github.com/JLInF97/menu-compra-ha/releases): **`menu-compra-ha-1.1.2b1-instalar.zip`** para la app y **`menu-compra-ha-1.3.0b1-integracion.zip`** como alternativa manual del componente. Esta guía no certifica que se hayan publicado ni una CI nueva.
+Consulta disponibilidad en [Releases](https://github.com/JLInF97/menu-compra-ha/releases): **`menu-compra-ha-1.1.2b2-instalar.zip`** para la app y **`menu-compra-ha-1.3.0b2-integracion.zip`** como alternativa manual del componente. Esta guía no certifica que se hayan publicado ni una CI nueva.
 
 Copia `menu_compra/` **completa** del instalador a `/local_apps/menu_compra/` (Samba `local_apps`), o al antiguo `/addons/menu_compra/` (`addons`) si es lo que expone tu HA. No ambas rutas ni `/config`; `Dockerfile`, `config.yaml` y `requirements.lock` deben estar juntos y `run.sh` conservar LF. Busca actualizaciones en la tienda; para la misma app usa **Actualizar**, sin desinstalar. Un error «dockerfile is missing» requiere revisar el instalador, no reparar Supervisor.
 

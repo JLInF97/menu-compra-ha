@@ -2,7 +2,7 @@
 
 **Estable: app 1.1.1 · integración 1.2.1 · Home Assistant Core mínimo 2026.11.1 para la integración.**
 
-**Beta actual: app Beta 1.1.2b1 / integración 1.3.0b1.** La app normal **1.1.1 ya funcionando** sirve para probar Telegram compacto y lotes sin actualizarla. La app Beta es opcional para Telegram y corrige empaquetado/dependencias de producción para nuevas construcciones Docker. `main` y latest estable siguen en las versiones anteriores; la futura promoción **app estable 1.1.2 / integración 1.3.0** todavía no es la referencia estable. [Guía beta](BETA.md) · [Futura promoción del propietario](PUBLICAR.md).
+**Beta actual: app Beta 1.1.2b2 / integración 1.3.0b2.** La app normal **1.1.1 ya funcionando** sirve para probar Telegram compacto y lotes sin actualizarla. La app Beta es opcional para Telegram y corrige empaquetado/dependencias de producción para nuevas construcciones Docker. `main` y latest estable siguen en las versiones anteriores; la futura promoción **app estable 1.1.2 / integración 1.3.0** todavía no es la referencia estable. [Guía beta](BETA.md) · [Futura promoción del propietario](PUBLICAR.md).
 
 La app guarda los datos y se instala desde la **tienda de aplicaciones**. La integración conecta con Home Assistant y se instala desde **Marketplace**, sucesor integrado de HACS. Telegram es opcional, nativo y no requiere ZIP, blueprint ni automatización.
 
@@ -31,7 +31,7 @@ Se distribuye como proyecto comunitario añadido por enlace; **no se afirma su i
 
 ## Instalación nueva
 
-Esta sección describe el canal estable actual; no es una promesa de reconstrucción con dependencias históricas. Para probar el empaquetado corregido, usa la [app Beta opcional](#probar-la-app-beta-112b1) sin sustituir una estable que ya funciona.
+Esta sección describe el canal estable actual; no es una promesa de reconstrucción con dependencias históricas. Para probar el empaquetado corregido, usa la [app Beta opcional](#probar-la-app-beta-112b2) sin sustituir una estable que ya funciona.
 
 ### 1. Instalar e iniciar la app 1.1.1
 
@@ -113,14 +113,16 @@ Desde app **1.1.0**/integración **1.2.0** o anteriores:
 5. **No desinstales, no cambies el slug `menu_compra`, no borres `/data`, no regeneres la clave ni recrees la entrada.** Se conservan el ID de entrada, entidad/chats/opciones Telegram y estado del bridge, incluido `enabled: false`; pulsa Activar solo si deseas enlazar. No borres automatizaciones: desactiva solo la antigua Telegram de Menú y Compra si aún usabas el blueprint, nunca otras del bot.
 6. Comprueba versiones, menú, compra, catálogo, marcas, precios y cantidades por Ingress y una lectura HA antes de seguir con escrituras Telegram. No se prometen reajustes automáticos de datos.
 
-La integración **1.2.1** admite los backends anteriores durante la transición y también **app Beta 1.1.1b1**. Esa promoción histórica a estable no actualizó la rama `beta` ni la release `v1.2.1b1`. **La entrega beta actual sí avanza la rama `beta` a app 1.1.2b1**, sin modificar aquel tag, release o assets. La integración **1.3.0b1** admite app normal 1.1.1 y ambas Beta. SQLite sigue en **4**, JSON en **3** y bridge en **v1**. «Marca» no migra ni renombra datos guardados; tampoco cambia la gestión por origen introducida en beta.
+La integración **1.2.1** admite los backends anteriores durante la transición y también **app Beta 1.1.1b1**. Esa promoción histórica a estable no actualizó la rama `beta` ni la release `v1.2.1b1`. **La entrega beta actual sí avanza la rama `beta` a app 1.1.2b2**, sin modificar aquel tag, release o assets. La integración **1.3.0b2** admite app normal 1.1.1 y ambas Beta. SQLite sigue en **4**, JSON en **3** y bridge en **v1**. «Marca» no migra ni renombra datos guardados; tampoco cambia la gestión por origen introducida en beta.
 
 Las actualizaciones del componente y de la app son independientes. Marketplace no actualiza la app ni el blueprint. Una entrada manual con el mismo origen puede adoptarse; no se sustituye otra instalación en silencio.
 
-### Probar la app Beta 1.1.2b1
+#<a id="probar-la-app-beta-112b1"></a>
 
-1. Crea copia Supervisor y exporta JSON; conserva la app normal estable. Instala **integración 1.3.0b1** desde la URL normal en Marketplace/HACS: habilita primero la entidad Pre-release, después enciende su interruptor y selecciona expresamente esa versión. **Reinicia Home Assistant Core**, no solo la app: un único dominio atiende todas las entradas. No cambies Core al canal beta.
-2. En la **tienda de aplicaciones de Supervisor → ⋮ → Repositorios**, añade `https://github.com/JLInF97/menu-compra-ha#beta`. Comprueba **app 1.1.2b1**, nombre/panel **Beta**, `stage: experimental` y slug `menu_compra`. Supervisor sigue la rama `beta`; el prerelease GitHub no selecciona la app. Se prefiere este canal frente al ZIP local para seguir sus actualizaciones.
+## Probar la app Beta 1.1.2b2
+
+1. Crea copia Supervisor y exporta JSON; conserva la app normal estable. Instala **integración 1.3.0b2** desde la URL normal en Marketplace/HACS: habilita primero la entidad Pre-release, después enciende su interruptor y selecciona expresamente esa versión. **Reinicia Home Assistant Core**, no solo la app: un único dominio atiende todas las entradas. No cambies Core al canal beta.
+2. En la **tienda de aplicaciones de Supervisor → ⋮ → Repositorios**, añade `https://github.com/JLInF97/menu-compra-ha#beta`. Comprueba **app 1.1.2b2**, nombre/panel **Beta**, `stage: experimental` y slug `menu_compra`. Supervisor sigue la rama `beta`; el prerelease GitHub no selecciona la app. Se prefiere este canal frente al ZIP local para seguir sus actualizaciones.
 3. Si ya tienes **Beta 1.1.1b1 desde ese mismo origen**, busca actualizaciones y actualiza esa misma ficha, **sin desinstalar**, conservando `/data`, clave y entrada. Si no, instala e inicia una Beta nueva y revisa Registro e Ingress. Su origen Supervisor **`04d23e60`** no es el normal **`1872afc9`**: cada uno tiene identidad, base, datos, clave y entrada propios aunque el slug coincida. No se comparten ni sincronizan, no reutilices claves/orígenes y no redirijas la entrada estable.
 4. Antes de importar, exporta también el destino y **pausa Telegram de ambas entradas**, cualquier automatización legacy de Menú y Compra y las escrituras UI/HA; espera las acciones en curso. Restaura solo una **COPIA del JSON del origen elegido: REEMPLAZA todo el destino, no fusiona**. Si ambas bases cambiaron, debes decidir qué datos conservar. El JSON no traslada claves bridge ni opciones Telegram.
 5. Comprueba los datos por Ingress y una lectura `menu_compra.get_shopping` con el **`config_entry_id` de Beta**. `announced` no acredita el enlace completo. Una entrada nueva **no hereda chats ni autorización Telegram**. Mantén Beta sin chats hasta verificarla; usa un chat distinto o pausa Telegram estable antes de reutilizarlo. **Nunca la misma entidad de bot y chats activos en dos entradas**: la deduplicación no evita dos escritores.
@@ -131,7 +133,7 @@ La app Beta fija **OpenTelemetry API 1.45.2** e instala un **lock completo de pr
 
 La app instalada desde `https://github.com/JLInF97/menu-compra-ha#beta` **NO cambia su identidad a estable** al publicar esta versión. Tiene `/data`, base de datos, origen, clave bridge y entrada propios. No hay base compartida, sincronización, fusión ni rollback automático de datos.
 
-Los pasos siguientes apuntan a la **estable actual app 1.1.1 / integración 1.2.1**, no a una 1.1.2/1.3.0 ya publicada. Si probaste 1.1.2b1, salir del canal tampoco convierte su identidad; conserva las mismas precauciones. Tras una futura promoción confirmada, selecciona las versiones estables que indique [PUBLICAR.md](PUBLICAR.md), sin renombrar datos ni entradas.
+Los pasos siguientes apuntan a la **estable actual app 1.1.1 / integración 1.2.1**, no a una 1.1.2/1.3.0 ya publicada. Si probaste 1.1.2b2, salir del canal tampoco convierte su identidad; conserva las mismas precauciones. Tras una futura promoción confirmada, selecciona las versiones estables que indique [PUBLICAR.md](PUBLICAR.md), sin renombrar datos ni entradas.
 
 1. Crea **copia Supervisor + exportación JSON de la estable y de Beta**, si existen. Si quieres conservar cambios de prueba, **exporta Beta antes de detenerla**. Conserva los originales y decide qué origen contiene los datos que quieres usar. **Si ambas bases cambiaron, no hay merge automático: debes decidir qué datos conservar** antes de restaurar.
 2. Guarda aparte la entidad y los chats de ambas entradas y **pausa Telegram en las dos** desde Configurar → Telegram, vaciando campos y guardando. Mantén apagada cualquier automatización legacy de Menú y Compra, sin tocar las ajenas; espera a que terminen las acciones en curso y evita escrituras UI/HA concurrentes.
@@ -147,9 +149,9 @@ No se requiere volver al componente 1.2.0 para salir de Beta: **1.2.1 estable ad
 
 Consulta los archivos disponibles en [Releases](https://github.com/JLInF97/menu-compra-ha/releases). Los nombres diferencian cada entrega; esta guía no certifica una publicación nueva ni modifica las entregas históricas 1.0.0.
 
-La prerelease **v1.3.0b1** incorpora **`menu-compra-ha-1.1.2b1-instalar.zip`**, **`menu-compra-ha-1.3.0b1-integracion.zip`**, **`menu-compra-ha-1.3.0b1.zip`** (fuentes) y **`SHA256SUMS`**. La app del ZIP es **Beta**, no una app normal 1.3.0. Para la app se prefiere el canal Supervisor `#beta`; Marketplace instala únicamente la integración desde el tag, sin `#beta`. Los paquetes de la tabla siguiente son la **referencia estable histórica actual**, no los de esta beta.
+La prerelease **v1.3.0b2** incorpora **`menu-compra-ha-1.1.2b2-instalar.zip`**, **`menu-compra-ha-1.3.0b2-integracion.zip`**, **`menu-compra-ha-1.3.0b2.zip`** (fuentes) y **`SHA256SUMS`**. La app del ZIP es **Beta**, no una app normal 1.3.0. Para la app se prefiere el canal Supervisor `#beta`; Marketplace instala únicamente la integración desde el tag, sin `#beta`. Los paquetes de la tabla siguiente son la **referencia estable histórica actual**, no los de esta beta.
 
-Para el instalador Beta manual, sigue las rutas locales de abajo copiando **`menu_compra/` completa**, con **`Dockerfile` y `config.yaml` juntos**, y comprueba versión **1.1.2b1** y nombre/panel Beta. Una app local es otra identidad y otro `/data`: no actualiza la normal del repositorio ni una Beta del canal `#beta`. Si ya tienes una app local con datos, no la sustituyas para ensayar esta Beta como si fuese otra instalación aislada; conserva su código/datos y prefiere el canal Supervisor separado. La integración manual usa el ZIP **1.3.0b1**, el mismo dominio y reinicio Core, sin borrar entradas ni `.storage`.
+Para el instalador Beta manual, sigue las rutas locales de abajo copiando **`menu_compra/` completa**, con **`Dockerfile` y `config.yaml` juntos**, y comprueba versión **1.1.2b2** y nombre/panel Beta. Una app local es otra identidad y otro `/data`: no actualiza la normal del repositorio ni una Beta del canal `#beta`. Si ya tienes una app local con datos, no la sustituyas para ensayar esta Beta como si fuese otra instalación aislada; conserva su código/datos y prefiere el canal Supervisor separado. La integración manual usa el ZIP **1.3.0b2**, el mismo dominio y reinicio Core, sin borrar entradas ni `.storage`.
 
 | Paquete | Uso |
 | --- | --- |
@@ -208,7 +210,7 @@ La selección normal bajo Supervisor no pide URL ni clave. Docker sin Supervisor
 | Marketplace instaló el componente pero Telegram no responde | Comprueba versión **1.2.1**, reinicio de Core y **Configurar → Telegram**: entidad event y chats permitidos. No necesitas descargar un ZIP ni importar un blueprint. Telegram Bot también debe permitir esos chats. |
 | La app no aparece en la tienda | Añade el repositorio a la **tienda de apps**, no solo a Marketplace. Para la local, revisa ruta, arquitectura y `config.yaml`; busca actualizaciones, recarga y consulta el registro del Supervisor. |
 | Falla la construcción de la app | Revisa espacio y acceso a Docker Hub/PyPI en el registro del Supervisor. No hace falta `BUILD_FROM`, `build.yaml`, Bashio ni S6. |
-| Una construcción nueva falla al arrancar con OpenTelemetry API 1.46.0 | La app Beta 1.1.2b1 fija 1.45.2 y usa lock completo de producción con hashes. Prueba el canal `#beta` separado; no desinstales una estable 1.1.1 que funciona ni borres datos. No desactives protecciones de producción. |
+| Una construcción nueva falla al arrancar con OpenTelemetry API 1.46.0 | La app Beta 1.1.2b2 fija 1.45.2 y usa lock completo de producción con hashes. Prueba el canal `#beta` separado; no desinstales una estable 1.1.1 que funciona ni borres datos. No desactives protecciones de producción. |
 | No aparece la integración o sigue una versión antigua | Comprueba `/config/custom_components/menu_compra/manifest.json`, versión 1.2.1, registros y **reinicio de Core**. No reinstales Supervisor. |
 | No aparece la entrada automática / servidor no disponible | Comprueba app 1.1.1 iniciada, integración 1.2.1, Core reiniciado y conexión activada. Deja actuar los reintentos o consulta Añadir integración. `announced` no confirma carga en Core. No abras puertos ni regeneres claves para arreglar red. |
 | Varias apps o datos vacíos | Revisa qué app has abierto y cuál está enlazada. Local y repositorio no comparten `/data`; elige explícitamente. |

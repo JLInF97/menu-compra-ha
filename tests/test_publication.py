@@ -5,7 +5,7 @@ import zipfile
 import yaml
 from packaging.version import Version
 
-from tools.build_release import ROOT, REQUIRED, HA_REQUIRED, INTEGRATION_VERSION, build_archive, collect_files
+from tools.build_release import ROOT, REQUIRED, HA_REQUIRED, INTEGRATION_VERSION, APP_VERSION, build_archive, collect_files
 
 
 def test_mit_is_included_in_both_distributed_components():
@@ -21,7 +21,9 @@ def test_mit_is_included_in_both_distributed_components():
 def test_public_repository_metadata_and_documentation():
     repo = yaml.safe_load((ROOT / 'repository.yaml').read_text(encoding='utf-8'))
     url = repo['url']
-    assert repo['name'] == 'Menú y Compra (beta)' and url == 'https://github.com/JLInF97/menu-compra-ha#beta'
+    beta = Version(APP_VERSION).is_prerelease
+    assert repo['name'] == ('Menú y Compra (beta)' if beta else 'Menú y Compra')
+    assert url == 'https://github.com/JLInF97/menu-compra-ha' + ('#beta' if beta else '')
     config = yaml.safe_load((ROOT / 'menu_compra/config.yaml').read_text(encoding='utf-8'))
     assert config['url'] == url and config['slug'] == 'menu_compra'
     manifest = json.loads((ROOT / 'custom_components/menu_compra/manifest.json').read_text(encoding='utf-8'))
