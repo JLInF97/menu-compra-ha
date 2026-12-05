@@ -530,7 +530,7 @@ async def test_real_bridge_health_and_pairing_over_tcp_with_explicit_dns_fixture
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("version", ["0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1b2", "1.1.1", "1.1.2b1", "1.1.2", "1.1.2b2", "2.0.0b1", "unsupported", None, [], {}])
+@pytest.mark.parametrize("version", ["0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1b2", "1.1.1", "1.1.2b1", "1.1.2", "1.1.2b2", "1.1.2b3", "2.0.0b1", "unsupported", None, [], {}])
 async def test_health_compatibility_over_real_tcp_version_fixture(version):
     """Explicit version-response fixture, not a historical backend instance."""
     import asyncio
@@ -551,7 +551,7 @@ async def test_health_compatibility_over_real_tcp_version_fixture(version):
         url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         async with aiohttp.ClientSession() as session:
             client = api.BridgeClient(session, url, KEY)
-            if version not in ("0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1", "1.1.2b1", "1.1.2"):
+            if version not in ("0.6.0", "1.0.0", "1.1.0", "1.1.1b1", "1.1.1", "1.1.2b1", "1.1.2b2", "1.1.2"):
                 with pytest.raises(api.BridgeError) as caught:
                     await client.health()
                 assert KEY not in str(caught.value) and "0.6.0" not in str(caught.value)
