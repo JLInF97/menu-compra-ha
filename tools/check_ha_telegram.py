@@ -252,12 +252,12 @@ async def run(component_dir: Path) -> dict:
             await hass.async_block_till_done()
             for target in (entry, stable_entry):
                 await asyncio.wait_for(target.runtime_data.listener.async_wait_idle(), timeout=10)
-            panel = next(message for message in sends[before_sends:] if '☐ Platano · Marca' in message.get('message', ''))
-            assert '☐ 2x Cebollas · Marca' in panel['message']
-            assert '☐ 1,4kg x Pollo · Marca' in panel['message']
-            assert 'Producto fixture 8' in panel['message'] and '#' not in panel['message']
+            panel = next(message for message in sends[before_sends:] if f"☐ #{fixture_rows[0]['id']} · Platano · Marca" in message.get('message', ''))
+            assert f"☐ #{fixture_rows[1]['id']} · 2x Cebollas · Marca" in panel['message']
+            assert f"☐ #{fixture_rows[2]['id']} · 1,4kg x Pollo · Marca" in panel['message']
+            assert 'Producto fixture 8' in panel['message']
             assert 'página' not in panel['message'] and 'comprados' not in panel['message']
-            assert [button[0] for button in panel['inline_keyboard'][2]] == ['Marcar', 'Quitar']
+            assert [button[0] for button in panel['inline_keyboard'][2]] == ['Marcar #93', 'Quitar']
             checks.append('native-shopping-renders-all-rows-with-compact-quantities-without-pagination')
 
             callback_attrs = {'event_type': 'telegram_callback', 'id': 'explicit-compact-third-row',

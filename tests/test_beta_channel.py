@@ -235,7 +235,7 @@ def test_single_hacs_component_current_manifest_and_real_local_validator():
     assert manifest["version"] == INTEGRATION_VERSION
     version = Version(manifest["version"])
     assert str(version) == INTEGRATION_VERSION
-    assert version.release == (1, 3, 0) and version.pre in (("b", 2), None)
+    assert version.release == (1, 3, 0) and version.pre in (("b", 3), None)
     assert not version.local and not version.is_devrelease and not version.is_postrelease
     assert version > Version("1.2.1") > Version("1.2.1b1") > Version("1.2.0")
     app_version = Version(yaml.safe_load((ROOT / "menu_compra/config.yaml").read_text(encoding="utf-8"))["version"])

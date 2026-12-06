@@ -101,7 +101,7 @@ def assert_compact_blocks(messages, snapshot):
         assert message["chat_id"] == CHAT
         assert message["message_thread_id"] == THREAD
         assert utf16(text) <= 4000
-        assert not re.search(r"#\d+|página|\d+\s*/\s*\d+|\bcomprados\b", text, re.I)
+        assert not re.search(r"página|\d+\s*/\s*\d+|\bcomprados\b", text, re.I)
         assert not any(0xD800 <= ord(char) <= 0xDFFF for char in text)
         local = [row for row in snapshot if row["product_name"] in text]
         local.sort(key=lambda row: text.index(row["product_name"]))
@@ -112,10 +112,11 @@ def assert_compact_blocks(messages, snapshot):
         for record, actions in zip(local, buttons, strict=True):
             assert len(actions) == 2
             mark, remove = actions
-            assert ("desmarcar" if record["checked"] else "marcar") in mark[0].casefold()
-            assert "quitar" in remove[0].casefold()
+            assert re.search(rf"^[☐☑] #{record['id']} · ", text, re.M)
+            assert mark[0] == f"{'Desmarcar' if record['checked'] else 'Marcar'} #{record['id']}"
+            assert remove[0] == "Quitar"
             for label, nonce in actions:
-                assert not re.search(r"#\d+|[+±−]\s*1|\bID\b", label, re.I)
+                assert not re.search(r"[+±−]\s*1|\bID\b", label, re.I)
                 assert nonce.startswith("mc:") and len(nonce.encode("utf-8")) <= 64
         for keyboard_row in message.get("inline_keyboard", []):
             for label, _ in keyboard_row:

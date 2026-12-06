@@ -1,5 +1,10 @@
 # Cambios de la integración Menú y Compra
 
+## 1.3.0b3 · BETA: números en la compra de Telegram
+
+- Recupera el ID de fila `#n` en la lista y en `Marcar #n` / `Desmarcar #n`; `Quitar` permanece sin número. Formato: `☐ #24 · 1,2kg x arroz · Sin especificar`.
+- Conserva cantidades compactas, lista completa sin paginación manual, compra por lotes y callbacks opacos ligados al snapshot original. Sin cambios en la app, base de datos ni API.
+
 ## 1.3.0b2 · BETA opt-in
 
 - Corrige el ensayo de promoción: pruebas de metadatos verifican tanto el canal beta como el estable, sin omitir seguridad ni CI.

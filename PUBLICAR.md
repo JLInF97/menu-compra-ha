@@ -4,7 +4,7 @@ Este procedimiento es **sólo para el mantenedor `JLInF97`**, después de probar
 
 ## Qué publica y cuándo cambia main
 
-- Integración **`v1.3.0b2` → `v1.3.0`**, manifiesto **`1.3.0`**, y app **`1.1.2b2` → `1.1.2`**. La beta debe tener **tag y prerelease ya públicos con la reparación de dependencias incluida**; no se puede retocar un tag/asset antiguo para incorporar el arreglo.
+- Integración **`v1.3.0b3` → `v1.3.0`**, manifiesto **`1.3.0`**, y app **`1.1.2b2` → `1.1.2`**. La beta debe tener **tag y prerelease ya públicos con la reparación de dependencias incluida**; no se puede retocar un tag/asset antiguo para incorporar el arreglo.
 - Para esta beta es **obligatorio `--app-stable-version 1.1.2` en `prepare`, `publish` y `verify`**, incluidas las repeticiones. La base de la versión beta de app debe coincidir y superar la app de main. Un argumento omitido, distinto, prefijado con `v` o prerelease bloquea la operación. Las versiones de app e integración son independientes.
 - La app corrige producción mediante requirements y **lock transitivo completo con hashes**, incluido el pin OTel **1.45.2**, y Dockerfile. La promoción no recalcula dependencias ni modifica código funcional, BD, API o interfaz: **preserva exactamente los bytes probados de beta**, salvo los cambios deterministas descritos abajo. SQLite 4, JSON 3 y bridge v1 no cambian.
 - La integración **1.3.0** sigue admitiendo app anterior **1.1.1**, app Beta **1.1.2b2** y futura estable **1.1.2**. `requires_app_update: true` describe que esta entrega incluye la reparación de app; no significa que la integración rechace la app anterior.
@@ -32,7 +32,7 @@ Supervisor no selecciona canal por el indicador prerelease de GitHub. Añade exa
 
 Haz **copia completa Supervisor + exportación JSON de la estable y de Beta**. Si quieres probar tus datos, restaura **una COPIA** en Beta: **JSON REEMPLAZA todo el destino, no mezcla**; no contiene instalador ni claves/opciones de conexión. No hay sincronización ni rollback automático; si ambas bases cambian, hay que elegir cuál conservar. Pausa escritores/Telegram y espera acciones en curso antes de exportar/restaurar. Nunca la misma entidad/chats activos en ambas entradas.
 
-Para probar la integración, añade la URL normal a **Marketplace → Añadir desde enlace**, tipo Integración. En el dispositivo del repositorio **habilita primero la entidad Pre-release** (deshabilitada por defecto), enciéndela, selecciona/instala expresamente **1.3.0b2** y **reinicia Core**. HACS existente tiene la opción equivalente; no instales el HACS antiguo en Core 2026.11. La integración usa un único dominio `custom_components/menu_compra`, **no es una segunda sandbox** y atiende los orígenes autorizados. No cambies Core al canal beta. Puedes probar Telegram de integración con app estable 1.1.1 sin instalar otra app; no obtiene por ello el arreglo de dependencias de la app Beta.
+Para probar la integración, añade la URL normal a **Marketplace → Añadir desde enlace**, tipo Integración. En el dispositivo del repositorio **habilita primero la entidad Pre-release** (deshabilitada por defecto), enciéndela, selecciona/instala expresamente **1.3.0b3** y **reinicia Core**. HACS existente tiene la opción equivalente; no instales el HACS antiguo en Core 2026.11. La integración usa un único dominio `custom_components/menu_compra`, **no es una segunda sandbox** y atiende los orígenes autorizados. No cambies Core al canal beta. Puedes probar Telegram de integración con app estable 1.1.1 sin instalar otra app; no obtiene por ello el arreglo de dependencias de la app Beta.
 
 ## 2. Windows PowerShell
 
@@ -42,9 +42,9 @@ Abre PowerShell en la carpeta donde quieres trabajar. Para un clon nuevo:
 git clone https://github.com/JLInF97/menu-compra-ha.git
 Set-Location menu-compra-ha
 git fetch origin --tags
-git switch -c release/telegram-compra-1.3.0 v1.3.0b2
+git switch -c release/telegram-compra-1.3.0 v1.3.0b3
 py -3.14 --version
-py -3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+py -3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'prepare falló; no ejecutar publish' }
 ```
 
@@ -53,15 +53,15 @@ Si ya tienes el clon, entra en él y empieza en `git fetch`; no ejecutes `git sw
 ```powershell
 git status --short
 git show --stat --oneline HEAD
-git diff v1.3.0b2 HEAD -- menu_compra repository.yaml
+git diff v1.3.0b3 HEAD -- menu_compra repository.yaml
 ```
 
 **Detente y revisa ese diff antes de publicar**: sólo debe contener los cambios deterministas descritos; requirements/lock/Dockerfile y código funcional permanecen idénticos a la beta. El diff no debe estar vacío como en una promoción sólo de integración.
 
 ```powershell
-py -3.14 tools/promote_beta.py publish --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+py -3.14 tools/promote_beta.py publish --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'Promoción no completada: conservar build/promotion-1.3.0.json' }
-py -3.14 tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+py -3.14 tools/promote_beta.py verify --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
 `publish` espera por defecto hasta **5400 segundos**. Si hace falta más tiempo, repítelo o usa `--timeout 7200`; es un límite de espera, no un permiso para omitir CI.
@@ -69,12 +69,12 @@ py -3.14 tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0
 **Con uv en PowerShell**, sustituye cada `py -3.14` anterior por `uv run --no-project --python 3.14 python`, por ejemplo:
 
 ```powershell
-uv run --no-project --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+uv run --no-project --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'prepare falló; no ejecutar publish' }
 # Revisar el commit y diff antes de publicar.
-uv run --no-project --python 3.14 python tools/promote_beta.py publish --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+uv run --no-project --python 3.14 python tools/promote_beta.py publish --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'Promoción incompleta: conservar el estado' }
-uv run --no-project --python 3.14 python tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+uv run --no-project --python 3.14 python tools/promote_beta.py verify --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
 ## 3. Bash (Linux, macOS o Git Bash)
@@ -83,18 +83,18 @@ uv run --no-project --python 3.14 python tools/promote_beta.py verify --beta-tag
 git clone https://github.com/JLInF97/menu-compra-ha.git
 cd menu-compra-ha
 git fetch origin --tags
-git switch -c release/telegram-compra-1.3.0 v1.3.0b2
+git switch -c release/telegram-compra-1.3.0 v1.3.0b3
 python3.14 --version
-python3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2 &&
+python3.14 tools/promote_beta.py prepare --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2 &&
 git show --stat --oneline HEAD &&
-git diff v1.3.0b2 HEAD -- menu_compra repository.yaml
+git diff v1.3.0b3 HEAD -- menu_compra repository.yaml
 ```
 
 Revisa el diff **antes** de continuar:
 
 ```bash
-python3.14 tools/promote_beta.py publish --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2 &&
-python3.14 tools/promote_beta.py verify --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2
+python3.14 tools/promote_beta.py publish --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2 &&
+python3.14 tools/promote_beta.py verify --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2
 ```
 
 Con uv usa `uv run --no-project --python 3.14 python` en lugar de `python3.14`. En Git Bash también puedes usar `py -3.14` si tienes el lanzador Windows. No uses `pip` sin asociarlo al intérprete correcto.
@@ -105,10 +105,10 @@ Usa **otro clon limpio** y otra rama candidata. Se consulta la beta ya publicada
 
 ```bash
 git fetch origin --tags
-git switch -c ensayo/telegram-compra-1.3.0 v1.3.0b2
-uv run --no-project --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b2 --stable-version 1.3.0 --app-stable-version 1.1.2 --no-push
+git switch -c ensayo/telegram-compra-1.3.0 v1.3.0b3
+uv run --no-project --python 3.14 python tools/promote_beta.py prepare --beta-tag v1.3.0b3 --stable-version 1.3.0 --app-stable-version 1.1.2 --no-push
 git show --stat --oneline HEAD
-git diff v1.3.0b2 HEAD -- menu_compra repository.yaml
+git diff v1.3.0b3 HEAD -- menu_compra repository.yaml
 ```
 
 `prepare --no-push` **sí crea un commit local**, no es un dry-run que deje HEAD intacto. Si decides continuar con **ese mismo clon y estado**, repite `prepare` sin `--no-push` y con los mismos argumentos: verifica y sube el mismo SHA; no añade otro commit. Después ejecuta `publish`. No edites/amplíes el candidato: cualquier diferencia extra bloquea la publicación. El JSON informa `scope: app+integration`, `app_version: 1.1.2` y `requires_app_update: true`.

@@ -145,7 +145,7 @@ def shopping_line(row: dict) -> str:
     quantity = decimal_es(row["quantity"])
     prefix = ("" if Decimal(str(row["quantity"])) == 1 else f"{quantity}x ") if is_unit else f"{quantity}{unit} x "
     # Un nombre con saltos de línea no puede fingir otra fila del panel.
-    return " ".join(plain(f"{'☑' if row['checked'] else '☐'} {prefix}{row['product_name']} · {row['supermarket_name']}").split())
+    return " ".join(plain(f"{'☑' if row['checked'] else '☐'} #{row['id']} · {prefix}{row['product_name']} · {row['supermarket_name']}").split())
 
 
 def utf16_units(text: str) -> int:
@@ -452,7 +452,8 @@ class TelegramRouter:
                        "ordinal": ordinal, "snapshot": line}
             lines.append(line)
             units += size
-            keys.append([self._button(u, "Desmarcar" if row["checked"] else "Marcar", "check",
+            label = f"{'Desmarcar' if row['checked'] else 'Marcar'} #{row['id']}"
+            keys.append([self._button(u, label, "check",
                                       **payload, checked=not row["checked"]),
                          self._button(u, "Quitar", "ask_row", **payload)])
         # Reservar dos botones para las limpiezas, exclusivamente al final.

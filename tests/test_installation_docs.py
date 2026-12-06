@@ -106,8 +106,8 @@ def test_current_telegram_docs_keep_compact_batch_scope_and_safety(relative):
 def test_telegram_docs_keep_snapshot_callbacks_and_existing_guards():
     text = (ROOT / 'HA_TELEGRAM.md').read_text(encoding='utf-8')
     assert 'El orden de filas y botones' in text and 'snapshot' in text
-    assert 'tercer Marcar corresponde al tercer producto, sin mostrar números' in text
-    assert 'No se usan posiciones que se vuelven a resolver sobre la lista actual ni se muestran IDs públicos.' in text
+    assert 'tercer Marcar corresponde al tercer producto y muestra el mismo `#n` que su fila' in text
+    assert 'No se usan posiciones que se vuelven a resolver sobre la lista actual; los IDs públicos solo identifican visualmente cada fila.' in text
     assert all(guard in text for guard in ('10 minutos', 'un solo uso', 'actor/chat/bot/tema', 'confirmación'))
     assert 'no son atómicas' in text or 'no ofrece revisión condicional/transacción' in text
 

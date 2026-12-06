@@ -22,7 +22,7 @@ def test_versions_are_independent_and_manifest_is_authoritative():
     assert VERSION == INTEGRATION_VERSION == manifest['version']
     version = Version(INTEGRATION_VERSION)
     assert str(version) == INTEGRATION_VERSION and version.release == (1, 3, 0)
-    assert version.pre in (('b', 2), None)
+    assert version.pre in (('b', 3), None)
     assert not version.local and not version.is_devrelease and not version.is_postrelease
     assert APP_VERSION != INTEGRATION_VERSION
 

@@ -319,17 +319,30 @@ def test_plain_text_and_utf16_chunks_do_not_interpret_markup():
 
 
 @pytest.mark.parametrize("quantity,unit,name,expected", [
-    (1, "ud", "Platano", "☐ Platano · Marca"),
-    (2, "ud", "Cebollas", "☐ 2x Cebollas · Marca"),
-    (1.4, "kg", "Pollo", "☐ 1,4kg x Pollo · Marca"),
-    (1, "kg", "Pollo", "☐ 1kg x Pollo · Marca"),
-    (1, "Unidades", "Café", "☐ Café · Marca"),
-    ("1.000", "UD.", "Piña", "☐ Piña · Marca"),
-    ("1E-3", "l", "Aceite", "☐ 0,001l x Aceite · Marca"),
+    (1, "ud", "Platano", "☐ #13 · Platano · Marca"),
+    (2, "ud", "Cebollas", "☐ #13 · 2x Cebollas · Marca"),
+    (1.4, "kg", "Pollo", "☐ #13 · 1,4kg x Pollo · Marca"),
+    (1, "kg", "Pollo", "☐ #13 · 1kg x Pollo · Marca"),
+    (1, "Unidades", "Café", "☐ #13 · Café · Marca"),
+    ("1.000", "UD.", "Piña", "☐ #13 · Piña · Marca"),
+    ("1E-3", "l", "Aceite", "☐ #13 · 0,001l x Aceite · Marca"),
 ])
 def test_shopping_exact_spanish_lines(quantity, unit, name, expected):
-    assert tg.shopping_line({"quantity": quantity, "unit": unit, "product_name": name,
+    assert tg.shopping_line({"id": 13, "quantity": quantity, "unit": unit, "product_name": name,
                              "supermarket_name": "Marca", "checked": False}) == expected
+
+
+@pytest.mark.parametrize("item_id,name,brand,quantity,unit,checked,expected", [
+    (12, "Platanos", "Lecrec", 1, "ud", False, "☐ #12 · Platanos · Lecrec"),
+    (13, "Alitoides", "Lecrec", 1, "ud", False, "☐ #13 · Alitoides · Lecrec"),
+    (1, "Helices", "Gallo", 1, "ud", False, "☐ #1 · Helices · Gallo"),
+    (10, "aguacates", "Sin especificar", 2, "ud", False, "☐ #10 · 2x aguacates · Sin especificar"),
+    (24, "arroz", "Sin especificar", 1.2, "kg", False, "☐ #24 · 1,2kg x arroz · Sin especificar"),
+    (13, "Alitoides", "Lecrec", 1, "ud", True, "☑ #13 · Alitoides · Lecrec"),
+])
+def test_requested_numbered_lines_use_item_id_not_product_id_or_position(item_id, name, brand, quantity, unit, checked, expected):
+    assert tg.shopping_line({"id": item_id, "product_id": 987, "quantity": quantity, "unit": unit,
+                             "product_name": name, "supermarket_name": brand, "checked": checked}) == expected
 
 
 @pytest.mark.parametrize("text", ["Pan,", ",Pan", "Pan,,Leche", "Pan, ,Leche", "Pan, 0 Leche",
@@ -388,7 +401,7 @@ async def test_all_shopping_blocks_keep_original_ticket_rows_and_budgets(long_na
         mapped = []
         for block_index, message in enumerate(messages):
             assert tg.utf16_units(message["message"]) <= 4000
-            assert "página" not in message["message"] and "#" not in message["message"]
+            assert "página" not in message["message"]
             keyboard = message["inline_keyboard"]
             assert sum(map(len, keyboard)) <= 100
             assert all(len(row) <= 8 for row in keyboard)
@@ -397,8 +410,9 @@ async def test_all_shopping_blocks_keep_original_ticket_rows_and_budgets(long_na
             assert len(controls) == len(lines)
             assert bool(any(label == "Vaciar compra" for row in keyboard for label, _ in row)) == (block_index == len(messages) - 1)
             for line, buttons in zip(lines, controls):
-                assert [label for label, _ in buttons] == ["Marcar", "Quitar"]
                 mark, remove = (d.router._tickets[nonce] for _, nonce in buttons)
+                assert [label for label, _ in buttons] == [f"Marcar #{mark.payload['item_id']}", "Quitar"]
+                assert line.startswith(f"☐ #{mark.payload['item_id']} · ")
                 assert mark.payload["snapshot"] == remove.payload["snapshot"] == line
                 assert mark.payload["ordinal"] == remove.payload["ordinal"] == len(mapped) + 1
                 mapped.append(mark.payload["item_id"])
@@ -450,9 +464,9 @@ async def test_anomalous_oversized_row_is_complete_and_explicitly_without_action
 
 
 def test_shopping_names_brand_and_units_are_one_line_without_changing_plain_menu():
-    row = {"product_name": "Pan\n☐ Falso", "supermarket_name": "Marca\t☐ Otra", "unit": "k\ng",
+    row = {"id": 12, "product_name": "Pan\n☐ Falso", "supermarket_name": "Marca\t☐ Otra", "unit": "k\ng",
            "quantity": 1, "checked": False}
     line = tg.shopping_line(row)
     assert "\n" not in line and "\t" not in line
-    assert line == "☐ 1k g x Pan ☐ Falso · Marca ☐ Otra"
+    assert line == "☐ #12 · 1k g x Pan ☐ Falso · Marca ☐ Otra"
     assert tg.plain("Sopa\nCena") == "Sopa\nCena"
