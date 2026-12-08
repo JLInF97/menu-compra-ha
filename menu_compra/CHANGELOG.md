@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.1.2 · estable
+
+- Promoción de `1.1.2b2`: mismos código funcional, dependencias, lock con hashes y Dockerfile probados en beta; sólo versión, identidad visible, stage, enlaces y documentación de publicación.
+- Integración 1.3.0 primero y reinicio Core; después actualizar la misma app normal, sin desinstalar.
+- Beta conserva rama e identidad separadas; copia JSON reemplaza destino, no mezcla. Sin migración de BD/API.
+
 ## 1.1.2b2 · BETA opt-in
 
 - Revisión de metadatos y guías para promover a 1.1.2 con la CLI pública y CI completa.

@@ -1,5 +1,11 @@
 # Cambios de la integración Menú y Compra
 
+## 1.3.0 · estable
+
+- Promoción de `1.3.0b3`: mismo código funcional de integración; sólo versión, documentación y metadatos de publicación.
+- Compatible con app 1.1.1, Beta 1.1.2b2 y nueva estable 1.1.2. Instalar integración y reiniciar Core antes de actualizar la app normal.
+- La app Beta conserva rama e identidad separadas; no se fusionan datos.
+
 ## 1.3.0b3 · BETA: números en la compra de Telegram
 
 - Recupera el ID de fila `#n` en la lista y en `Marcar #n` / `Desmarcar #n`; `Quitar` permanece sin número. Formato: `☐ #24 · 1,2kg x arroz · Sin especificar`.
